@@ -25,7 +25,13 @@ export function App() {
     if (fromUrl) return fromUrl;
     return localStorage.getItem('hh.taskId');
   });
-  const [tab, setTab] = useState<Tab>('plan');
+  const [tab, setTab] = useState<Tab>(() => {
+    // ?tab= 便于分享/截图直达某个面板; 非法值回落到计划。
+    const t = new URLSearchParams(window.location.search).get('tab');
+    return t === 'chat' || t === 'approvals' || t === 'review' || t === 'artifacts' || t === 'events'
+      ? t
+      : 'plan';
+  });
   const [selection, setSelection] = useState<GraphSelection>(null);
   // 对话对象: null = 主控, 否则是某个席位的 participantId
   const [chatTarget, setChatTarget] = useState<string | null>(null);
