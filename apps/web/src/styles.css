@@ -3944,3 +3944,203 @@ table.grid.plan-grid td:nth-child(2) {
 .cy-tier-root {
   margin-top: 6px;
 }
+/* 空态: 把「统一工作台」从卡片标题降成背景字, 前景只留一句引导 */
+.empty-stage {
+  overflow: hidden;
+}
+
+.empty-card {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  max-width: none;
+  text-align: center;
+}
+
+.empty-bg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -54%);
+  z-index: 0;
+  font-size: clamp(64px, 8.6vw, 120px);
+  font-weight: 760;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  white-space: nowrap;
+  color: transparent;
+  background: linear-gradient(180deg, color-mix(in oklab, var(--text) 30%, transparent), transparent 76%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  opacity: 0.17;
+  pointer-events: none;
+  user-select: none;
+}
+
+:root[data-theme='light'] .empty-bg {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--text) 22%, transparent), transparent 76%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  opacity: 0.12;
+}
+
+.empty-fore {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  gap: 11px;
+  padding: 26px 30px;
+}
+
+.empty-kicker {
+  font-size: 10.5px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.empty-lead {
+  margin: 0;
+  max-width: 430px;
+  font-size: 13px;
+  line-height: 1.85;
+  color: var(--text-2);
+  text-wrap: pretty;
+}
+
+.empty-hints {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px 20px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+.empty-hints li {
+  position: relative;
+}
+
+.empty-hints li + li::before {
+  content: '·';
+  position: absolute;
+  left: -12px;
+  color: var(--line-2);
+}
+
+.empty-watermark {
+  opacity: 0.55;
+}
+/* 空态第二版: 背景用强调色渐变大字, 前景只留一句引导, 不再叠 H 水印 */
+.empty-watermark {
+  display: none;
+}
+
+.empty-card {
+  padding-top: 200px;
+}
+
+.empty-bg {
+  top: 40%;
+  font-size: clamp(72px, 10vw, 140px);
+  font-weight: 780;
+  letter-spacing: -0.05em;
+  opacity: 0.2;
+  background: linear-gradient(118deg, #c3b8ff 0%, #8b7bff 46%, #4fd1c5 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+:root[data-theme='light'] .empty-bg {
+  opacity: 0.16;
+  background: linear-gradient(118deg, #8b7bff 0%, #6f5ee8 46%, #2fb8a6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.empty-fore {
+  gap: 9px;
+}
+/* 空态第三版: 去掉卡片残留的发丝线, 提亮背景字, 收紧间距 */
+.empty-card::before {
+  content: none;
+}
+
+.empty-card {
+  padding-top: 168px;
+}
+
+.empty-bg {
+  top: 42%;
+  opacity: 0.34;
+  background: linear-gradient(116deg, #ded6ff 0%, #a99bff 46%, #6fe3d6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+:root[data-theme='light'] .empty-bg {
+  opacity: 0.22;
+  background: linear-gradient(116deg, #7f6cf0 0%, #6a58da 52%, #1fae9b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.empty-lead {
+  color: var(--text-2);
+}
+
+.empty-hints li + li::before {
+  content: '·';
+  color: var(--text-3);
+  opacity: 0.8;
+}
+/* 空态第四版: 让背景字与正文拉开呼吸, 字略收 */
+.empty-card {
+  padding-top: 178px;
+}
+
+.empty-bg {
+  top: 40%;
+  font-size: clamp(68px, 9.2vw, 128px);
+}
+
+.empty-fore {
+  margin-top: 34px;
+  gap: 10px;
+}
+
+.empty-hints {
+  margin-top: 8px;
+}
+/* 空态第五版: 让背景字更"亮"一点, 右半的青不至于沉进黑底 */
+.empty-bg {
+  opacity: 0.3;
+  background: linear-gradient(116deg, #ece6ff 0%, #b6a9ff 42%, #8bf3e6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 12px 40px rgb(139 123 255 / 16%));
+}
+
+:root[data-theme='light'] .empty-bg {
+  opacity: 0.24;
+  background: linear-gradient(116deg, #6f5ee8 0%, #5b49cf 46%, #12a894 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 10px 30px rgb(111 94 232 / 10%));
+}
+.empty-bg {
+  opacity: 0.42;
+}
+
+:root[data-theme='light'] .empty-bg {
+  opacity: 0.3;
+}

@@ -413,25 +413,17 @@ export function App() {
                   <div className="empty-watermark" aria-hidden="true">
                     <BrandMark size={240} />
                   </div>
-                  <div className="empty-kicker">Harness Hub</div>
-                  <h2 className="empty-title">统一工作台</h2>
-                  <p className="empty-desc">
-                    新建一个任务, 选好主控与执行者; 入口在左下角「新建任务」。之后协作图只画真实事件: 会话连接、工具调用、审批、审核与交付。
-                  </p>
-                  <ul className="empty-features">
-                    {[
-                      '计划先给你过目: 直接执行 / 补充内容 / 重新计划',
-                      '多强模型时先讨论、执行后交叉复核',
-                      '产物留在项目内, 每次尝试都有诊断日志',
-                    ].map((line) => (
-                      <li key={line}>
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
-                          <path d="M4 12.5l5 5L20 6.5" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                        <span>{line}</span>
-                      </li>
-                    ))}
-                  </ul>
+                  <div className="empty-bg" aria-hidden="true">统一工作台</div>
+                  <div className="empty-fore">
+                    <p className="empty-lead">
+                      左下角「新建任务」, 选好主控与执行者; 之后协作图只画真实事件: 会话连接、工具调用、审批、审核与交付。
+                    </p>
+                    <ul className="empty-hints">
+                      {['计划先过目', '多强模型交叉复核', '产物留在项目内'].map((line) => (
+                        <li key={line}>{line}</li>
+                      ))}
+                    </ul>
+                  </div>
                 </div>
               </div>
             )}
