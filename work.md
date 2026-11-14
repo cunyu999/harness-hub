@@ -161,7 +161,7 @@ git status --porcelain        # 应为空
 
 1. **(P0) 收尾弹窗**: 拿到用户提供的弹窗标题; 若仍是 0xC0000142, 用 `Get-Process` + 事件时间对齐定位是哪个子进程, 考虑给 `dsh/claude` 再包一层启动器; 若确认是"位置不可用", 只需确认没有自动化脚本再触发 reveal 后删目录。
 2. ~~**(P0) 推送**~~: 已完成(远端 == `8019653`, 见 §3.2)。
-3. **(P1) 真实 Codex 端到端**: 目前 live 验收只覆盖 Claude Code 主控 + DSH 执行。Codex 已通过探针(0.166.0)与真实回合, 但**没跑过完整任务链**, 需要在用户确认额度后补一轮 `HH_LIVE_LEAD=codex node scripts/acceptance-live.mjs`。
+3. **(P1) 真实 Codex 端到端**: Codex 已在 2026-11-14 的双强模型任务里全程参与(独立提案、质询、交叉复核), 但**还没以主控身份跑完整任务链**; 需要时用 `HH_LIVE_LEAD=codex node scripts/acceptance-live.mjs` 补一轮。
 4. **(P2) Hermes 适配器**: 用户提过"后续能通过适配器增加 Hermes"; 本机未安装 Hermes, 需先确认其协议再写 `packages/adapters/src/hermes.ts` + 在 `buildAdapters` 注册 + `docs/adding-a-harness.md` 补一节。
 5. **(P2) 归档卫生**: `.local/archive` 仍有历史测试残留(如 `UI验收: 运行态`), 可考虑加"按前缀批量清理"按钮, 或在验收脚本里统一前缀并自动扫除。
 6. **(P3) 弹窗长期防护**: 给 `dsh`/`claude` 适配器的子进程也显式继承 `HH_ERROR_MODE`, 并在 `docs/compatibility.md` 记录排查方法。
@@ -213,6 +213,7 @@ git status --porcelain        # 应为空
 - **在 `D:\1hobby` 里直接运行任何 exe, 拿到的是低完整性令牌**(`whoami /groups` 显示 `Mandatory Label\Low Mandatory Level`, 而正常 pwsh 是 High)。低完整性对 `HKCU\Software` 只读, 于是 NSIS 的 `WriteRegStr` 和 `reg.exe add` 都报 `拒绝访问`。**验证安装器/桌面壳要把 exe 放到 `%TEMP%`、Downloads 这类工作区外的路径再跑**: 同一份 setup 从 `%TEMP%` 跑, 卸载键、`data\tmp`、卸载删除全部正常。别把它误判成产品缺陷。
 - **codex 的 `--version` 也会在 home 下建 `tmp/arg0-*` 目录**: `detect.ts` 探测版本时把 `CODEX_HOME` / `CLAUDE_CONFIG_DIR` / `DSH_HOME` 指到 `<数据目录>/tmp/detect/...`, 否则每点一次「执行配置」都会在 `~/.codex` 里留垃圾。
 - **`scripts/installer.nsi` 的 UTF-8 BOM 会被编辑器去掉**, 然后 makensis 报 `Bad text encoding: ...installer.nsi:1`。`buildInstaller()` 编译前会自动补 BOM, 但别的工具改完该文件后最好顺手确认一下。
+- **复制 `~/.dsh/profiles` 会连带 `desktop/node_modules`(540 MB / 29k 文件)**, 而控制面只跑 `dsh --profile acp`。`apps/server/src/homes.ts` 的 `SKIP_DIR_NAMES` 现在跳过 `node_modules`; 以后新增 COPY_DIRS 时别把依赖目录算进"凭据/配置"。
 
 ### 6.3 服务生命周期
 - 桌面壳里**不要设 `HH_EXIT_WITH_UI=0`**: 它会把 `close-intent` 一起禁掉(`runtime-control.ts:84` 直接返回 disabled), 关窗时后端不退出, 壳只能硬杀。桌面壳保持默认, 由 `win.destroy()` 触发 unload 后的优雅关停。

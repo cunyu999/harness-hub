@@ -156,6 +156,23 @@ test('DSH profiles 子目录同样参与择新同步', () => {
   assert.equal(readFileSync(join(dir, 'profiles', 'acp.json'), 'utf8'), '{"a":2}\n');
 });
 
+test('node_modules 不参与同步(桌面 profile 的 540 MB 依赖不该搬进每个任务)', () => {
+  const root = newRoot();
+  const source = join(root, 'source');
+  writeAt(join(source, 'profiles', 'acp.json'), '{"a":1}\n', T);
+  writeAt(join(source, 'profiles', 'desktop', 'node_modules', 'dep', 'index.js'), 'x\n', T);
+  writeAt(join(source, 'profiles', 'desktop', 'cordis.yml'), 'plugins: []\n', T);
+
+  const p = profile('prof_dsh2', 'dsh', source);
+  const dir = homeDirFor(root, p);
+  const info = preparePrivateHome(root, p);
+
+  assert.equal(info.copied.length, 2, '只复制配置, 不复制依赖');
+  assert.ok(existsSync(join(dir, 'profiles', 'acp.json')));
+  assert.ok(existsSync(join(dir, 'profiles', 'desktop', 'cordis.yml')));
+  assert.equal(existsSync(join(dir, 'profiles', 'desktop', 'node_modules')), false);
+});
+
 test('自定义 homesRoot(便携版数据目录)时同步与适配器看到的是同一个目录', () => {
   const root = newRoot();
   const source = join(root, 'source');

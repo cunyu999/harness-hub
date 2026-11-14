@@ -1,3 +1,30 @@
+## 2026-11-14 双强模型真实协作验收 + 私有 home 跳过 node_modules
+
+第一次用**两个强模型**跑真实任务, 验证「≥2 个强模型先讨论、执行后交叉复核」这条核心承诺。
+
+**任务与配置**
+- 主控 Claude Code, 第二强模型 Codex, 执行者 DeepSeek Harness; 任务只要求写 `check.txt` 与一份报告, 尽量省额度。
+- 隔离库 `HH_DATA_DIR=.local/tmp/dual-data`、端口 4395, 跑完即删。
+
+**实际发生的阶段(全部来自真实事件, 无 mock)**
+| 阶段 | 尝试 |
+|---|---|
+| 讨论 | `discussion.proposal` ×2(Claude 18s / Codex 41s)、`discussion.critique` ×2 |
+| 规划 | `plan.synthesize`(主控综合, 18s) |
+| 执行 | `work` ×2(DSH, 各 ~30s) |
+| 审核 | `review` ×2 + `review.crosscheck` ×2(两个强模型互相复核) |
+| 集成/交付 | `integrate` → `deliver` |
+
+- 结果: 任务 **completed**(2.2 min), 2/2 工作项 accepted, 0 个失败尝试, 3 个产物登记, `check.txt` 内容与要求完全一致。
+- 成本: 合计 **389860 tokens / 13 回合**(讨论+双人复核占大头), 计划阶段 Claude 约 80k、Codex 约 38k。
+- 断言: 自写脚本 `.local/tmp/dual-live.mjs` 12/12 通过(含「两名强模型参与」「第二强模型参与了规划阶段」)。
+
+**顺带修的浪费**
+- 现象: 新建任务时 `preparePrivateHome` 会把 `~/.dsh/profiles` 整个复制进私有 home, 其中 `profiles/desktop/node_modules` 就占 **540 MB / 29k 文件**; 而控制面只启动 `dsh --profile acp`。
+- 改法: `apps/server/src/homes.ts` 新增 `SKIP_DIR_NAMES = new Set(['node_modules'])`, `copyDirShallow` 跳过这些目录; README 文案补一句说明。
+- 效果: 首次 home 同步从 543 MB 降到约 3 MB, 每回合的择新同步也不再扫 2.9 万个文件(此前会拖慢每个回合的启动)。
+- 测试: `tests/home-sync.test.ts` 新增一项(不复制 `node_modules`, 但同级的 `cordis.yml` 仍同步), `npm test` 73/73。
+
 ## 2026-11-13 运行态呼吸灯 + 常驻 harness 连线
 
 用户要求: 运行中任务行不要流动虚线, 换成**呼吸灯**且可自由开关; 但画布上 harness 之间的连线要像参考图那样常驻、整齐美观, 开关不影响连线。

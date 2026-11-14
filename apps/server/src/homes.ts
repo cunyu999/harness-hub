@@ -157,6 +157,17 @@ function syncFile(
   }
 }
 
+/**
+ * 复制目录时跳过的子目录名。
+ *
+ * `node_modules` 是 DSH 桌面 profile 的插件依赖(~540 MB / 29k 文件),
+ * 而控制面启动的是 `dsh --profile acp`, 它的 profile 目录里没有依赖。
+ * 把整个 node_modules 复制进每个任务的私有 home 会白占 500+ MB,
+ * 还会让每回合的择新同步多扫 2.9 万个文件。依赖可用包管理器重装,
+ * 不属于"凭据/配置", 因此不参与同步。
+ */
+const SKIP_DIR_NAMES = new Set(['node_modules']);
+
 function copyDirShallow(
   from: string,
   to: string,
@@ -183,6 +194,7 @@ function copyDirShallow(
       continue;
     }
     if (st.isDirectory()) {
+      if (SKIP_DIR_NAMES.has(name)) continue;
       copyDirShallow(src, path.join(to, name), force, state, copied, kept, warnings);
     } else if (st.isFile() && st.size < 4 * 1024 * 1024) {
       syncFile(src, path.join(to, name), force, state, copied, kept, warnings);
@@ -236,6 +248,7 @@ export function preparePrivateHome(root: string, profile: ExecutionProfile, home
         `来源: ${source ?? '(未配置 sourceHome)'}`,
         '首次使用时会从来源复制凭据与配置; 之后每回合开始前会择新同步: 来源有变化就更新,',
         'harness 在本目录刷新过的凭据则保留(不会被旧来源覆盖)。',
+        '依赖目录 node_modules 不参与同步, 需要时请用包管理器在源目录重装。',
         '不要在这里放置需要版本管理的内容; 删除本目录会丢失该配置的本地会话记录。',
         '本目录位于程序的数据目录内(便携版在 data\\homes), 不影响用户全局配置。',
       ].join('\n'),
