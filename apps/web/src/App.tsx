@@ -410,13 +410,13 @@ export function App() {
             ) : (
               <div className="empty-stage">
                 <div className="empty-card">
-                  <div className="empty-watermark" aria-hidden="true">
-                    <BrandMark size={240} />
+                  <div className="empty-mark" aria-hidden="true">
+                    <BrandMark size={42} />
                   </div>
-                  <div className="empty-bg" aria-hidden="true">统一工作台</div>
                   <div className="empty-fore">
                     <p className="empty-lead">
-                      左下角「新建任务」, 选好主控与执行者; 之后协作图只画真实事件: 会话连接、工具调用、审批、审核与交付。
+                      <span>左下角「新建任务」, 选主控与执行者。</span>
+                      <span>协作图只画真实事件: 会话、工具调用、审批、审核与交付。</span>
                     </p>
                     <ul className="empty-hints">
                       {['计划先过目', '多强模型交叉复核', '产物留在项目内'].map((line) => (

@@ -4144,3 +4144,64 @@ table.grid.plan-grid td:nth-child(2) {
 :root[data-theme='light'] .empty-bg {
   opacity: 0.3;
 }
+/* 空态: 去掉大字号背景词, 只留品牌标 + 一句引导; 背景用极淡的光晕 */
+.empty-card {
+  padding-top: 0;
+  gap: 14px;
+}
+
+.empty-bg {
+  display: none;
+}
+
+.empty-mark {
+  display: grid;
+  place-items: center;
+  opacity: 0.92;
+  filter: drop-shadow(0 10px 26px rgb(139 123 255 / 22%));
+}
+
+.empty-fore {
+  margin-top: 4px;
+  gap: 10px;
+}
+
+.empty-stage::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(760px, 76%);
+  height: min(420px, 56%);
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--accent) 10%, transparent), transparent 72%);
+  filter: blur(6px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.empty-card {
+  z-index: 1;
+}
+.empty-lead {
+  font-size: 13.5px;
+  line-height: 1.9;
+}
+
+.empty-hints {
+  font-size: 12px;
+}
+
+.empty-card {
+  gap: 16px;
+}
+.empty-lead {
+  max-width: 460px;
+}
+.empty-lead span {
+  display: block;
+}
+
+.empty-lead {
+  max-width: 520px;
+}
