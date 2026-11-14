@@ -3935,3 +3935,12 @@ table.grid.plan-grid td:nth-child(2) {
   margin-bottom: 12px;
   box-shadow: none;
 }
+/* 画布内容在可视区里垂直居中, 避免全挤在顶部留一大块空白 */
+.cy-canvas {
+  justify-content: safe center;
+  min-height: 100%;
+}
+
+.cy-tier-root {
+  margin-top: 6px;
+}
