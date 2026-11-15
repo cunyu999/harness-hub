@@ -12,6 +12,23 @@
 
 `packages/` 是两个版本共用的调度内核(contracts / core / storage / adapters), 不重复实现。
 
+## 界面一览
+
+下面的截图来自真实运行: 一个「课程报告」任务, Claude Code 主控、DeepSeek Harness 执行,
+计划批准、工作项验收、产物登记都在同一屏里。
+
+![任务视图: 协作图、计划与工作项](docs/images/03-task-plan.png)
+
+| 首次启动 | 执行配置 |
+| --- | --- |
+| ![首次启动](docs/images/01-first-run-dark.png) | ![执行配置](docs/images/05-profiles-detect.png) |
+| 左侧任务、中间空态、右侧检查器; 只留一个入口, 不堆说明 | 自动检测本机已装的 harness, 点 ✓ 回填可执行入口 |
+
+| 交付物 | 浅色主题 |
+| --- | --- |
+| ![交付物](docs/images/04-task-artifacts.png) | ![浅色主题](docs/images/02-first-run-light.png) |
+| 产物按类型与大小登记, 路径越界或未登记的文件不出现 | 同一套界面, 深浅两套主题一致 |
+
 ## 目录结构
 
 ```text
@@ -29,6 +46,7 @@ harness-hub/
 ├─ scripts/              启动、打包、图标、验收、磁盘体检
 ├─ tests/                node:test, 73 项
 ├─ docs/                 进度、决策、验收、兼容性、harness 配置说明
+│  └─ images/            README 截图(`node scripts/screenshots.mjs` 生成)
 └─ work.md               交接文档(踩过的坑)
 ```
 
