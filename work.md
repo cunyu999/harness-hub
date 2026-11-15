@@ -90,7 +90,8 @@
 | 远端 git | 已推送至 **`8019653`**(2026-11-10), 与本地 HEAD 一致 |
 | 服务 | 当前**未运行**(默认模式下关页会停), 需要时 `npm start` |
 | 任务库 | 1 条真实任务(课程报告, completed)、18 条归档(历史演示与真实证据) |
-| 便携版 / 桌面版 | `D:\1hobby\HarnessHub`(808.1 MB / 7750 文件), 双击 `HarnessHub.exe`(Electron 壳)启动, `HarnessHub-Edge.vbs` 是 Edge 备用; 数据都在 `HarnessHub\data`; 未打 zip、未签名、无安装器 |
+| 桌面版 | `D:\1hobby\desktop`(801.5 MB / 7680 文件), 双击 `HarnessHub.exe`(Electron 壳)启动, `HarnessHub-Edge.vbs` 是 Edge 备用; 数据在 `desktop\data` |
+| 网页版 | `D:\1hobby\web`(453.2 MB / 7602 文件), 双击 `Start-HarnessHub.vbs` 用默认浏览器打开; 数据在 `web\data` |
 
 ### 3.1 系统弹窗(已定位, 2026-11-10)
 
@@ -120,7 +121,7 @@ git status --porcelain        # 应为空
 
 ### 3.3 便携版(2026-11-09 新增, 与开发目录隔离)
 
-- 产物在 `D:\1hobby\HarnessHub`, 自带 `node.exe` 与生产依赖, 目标机不用装 Node; 数据在 `HarnessHub\data`(数据库 / 私有 home / 工作区 / 诊断日志 / 归档), 重打包时保留, 升级只换程序文件。
+- 产物在 `D:\1hobby\desktop`, 自带 `node.exe` 与生产依赖, 目标机不用装 Node; 数据在 `desktop\data`(数据库 / 私有 home / 工作区 / 诊断日志 / 归档), 重打包时保留, 升级只换程序文件。
 - 数据路径单一来源: `config.ts` 用 `HH_DATA_DIR` 推出 `localDir`, `homes/runs/logs` 都基于它; `EngineConfig.localDir` 由 `index.ts` 传 `cfg.localDir`, 工作区/归档/诊断目录不再写回程序目录的 `.local`。
 - 启动链(Edge 版): `HarnessHub-Edge.vbs` → `powershell -File scripts\start.ps1`(先关硬错误弹窗) → `node dist\apps\server\src\index.js`(HH_PORT=0, 实际端口写 `data\runtime.json`) → `msedge --app=<url>` 无地址栏窗口; 没有 Edge 退回默认浏览器。桌面版链见 §3.4。
 - 开发目录(仓库 + `.local`)保持原样当底版: 打包只读构建产物, 不碰现有数据; `HH_DATA_DIR` 只在便携版里设。
@@ -129,7 +130,7 @@ git status --porcelain        # 应为空
 
 ### 3.4 Windows 桌面版(Electron 壳, 2026-11-10)
 
-- 同一产物目录 `D:\1hobby\HarnessHub` 现在双击 `HarnessHub.exe`: 这是 10 KB 的启动器(源码 `apps/desktop/launcher.cs`, 打包时用系统自带 `csc` 现编), 它拉起 `HarnessHubCore.exe`(Electron 43.3.0, 从本机 `%LOCALAPPDATA%\electron\Cache` 里的 win32-x64 zip 解压, 不联网); 壳进程 `resources/app/main.js` 起包内 `node.exe` 跑后端(随机端口, 数据在 `data\`), 再开 1440×900 窗口。
+- 同一产物目录 `D:\1hobby\desktop` 现在双击 `HarnessHub.exe`: 这是 10 KB 的启动器(源码 `apps/desktop/launcher.cs`, 打包时用系统自带 `csc` 现编), 它拉起 `HarnessHubCore.exe`(Electron 43.3.0, 从本机 `%LOCALAPPDATA%\electron\Cache` 里的 win32-x64 zip 解压, 不联网); 壳进程 `resources/app/main.js` 起包内 `node.exe` 跑后端(随机端口, 数据在 `data\`), 再开 1440×900 窗口。
 - 为什么必须加启动器: 这台机器上 Chromium 沙箱初始化会让 Electron 在 app ready 之前 `0xC0000005` 退出(换 42/43 版本、关 GPU 都一样), 必须带 `--no-sandbox`; 而双击 exe 传不了参数。DSH 自己的 dsh-pet 也是带 `--no-sandbox` 跑的, 可作佐证。
 - 启动器另外做两件事: `SetErrorMode(0x0001|0x0002|0x8000)` 关掉硬错误弹窗(整棵进程树继承), 设 `HH_ERROR_MODE=1` 让后端不再经 PowerShell 重启自己。
 - 关窗流程: 壳拦截 `close` → 查 `/api/runtime` 的 `activeSessions`, 有任务先弹原生确认框("还有 N 个任务在运行") → `win.destroy()` → 后端 `close-intent` 优雅退出(实测 ~2.5s, exit code 0, `runtime.json` 删除); 6s 不退才 `taskkill /T /F`。
@@ -300,7 +301,7 @@ D:\1hobby
 │  ├─ acceptance-api.mjs                  53 项接口验收(默认不开真实窗口)
 │  ├─ acceptance-ui.mjs                   28 项界面验收(无头 Edge + CDP, 自带清理)
 │  ├─ acceptance-live.mjs                 9 项真实 harness 验收(消耗额度)
-│  ├─ pack-portable.mjs                   打 Windows 版到 HarnessHub\(Edge 版或 Electron 壳, 编译启动器)
+│  ├─ pack-portable.mjs                   打 Windows 版到 desktop\(Edge 版或 Electron 壳, 编译启动器)
 │  └─ doctor.mjs                          磁盘体检: 默认只读; --clean 清测试库/孤儿 home; --tmp 清 7 天前 tmp
 ├─ tests/                                 16 个 node:test 文件, 72 项
 └─ docs/
@@ -326,15 +327,15 @@ npm start                   # 默认: 关网页 2.5s 后停; 端口 4310
 $env:HH_EXIT_WITH_UI='0'; npm start   # 常驻(截图/验收时用)
 npm test                    # 72 项(会先 build:server)
 npm run doctor              # 磁盘体检(只读); -- --clean 清测试库/孤儿 home; -- --tmp 清 7 天前 tmp
-npm run pack                # 打包桌面版到 D:\1hobby\HarnessHub(会先 build); -- --skip-build 跳过构建; -- --no-electron 只打 Edge 版
+npm run pack                # 打包桌面版到 D:\1hobby\desktop(会先 build); -- --skip-build 跳过构建; -- --no-electron 只打 Edge 版
 npm run pack -- --zip       # 额外产出 release\HarnessHub-<ver>-win-x64.zip(+ .sha256), 约 331 MB
 npm run pack -- --installer --sign=<证书指纹> --zip   # 全套: 签名两个 exe → 编并签名 NSIS 安装器 → 打 zip
 node scripts/make-icon.mjs  # 从 favicon.svg 重生成 icon.png / icon.ico(需要本机 Edge)
 
 # 验证桌面版(从 harness 里别用 Start-Process, 会卡在 ShellExecute)
-explorer.exe "D:\1hobby\HarnessHub\HarnessHub.exe"
-Invoke-CimMethod Win32_Process Create -Arguments @{ CommandLine = 'D:\1hobby\HarnessHub\HarnessHub.exe' }
-Get-Content 'D:\1hobby\HarnessHub\data\logs\desktop.log' -Encoding utf8 -Tail 5
+explorer.exe "D:\1hobby\desktop\HarnessHub.exe"
+Invoke-CimMethod Win32_Process Create -Arguments @{ CommandLine = 'D:\1hobby\desktop\HarnessHub.exe' }
+Get-Content 'D:\1hobby\desktop\data\logs\desktop.log' -Encoding utf8 -Tail 5
 
 node scripts/acceptance-api.mjs       # 53 项接口(需服务在跑)
 node scripts/acceptance-ui.mjs        # 28 项界面(自带无头浏览器)

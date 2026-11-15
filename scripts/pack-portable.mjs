@@ -2,7 +2,7 @@
 /**
  * 打一个"双击就能跑"的 Windows 便携包。
  *
- * 产物目录默认 D:\1hobby\HarnessHub(可用 HH_PACK_DIR 覆盖), 自带:
+ * 产物目录默认 D:\1hobby\desktop(可用 HH_PACK_DIR 覆盖); 加 --web 时只产出网页版到 D:\1hobby\web。自带:
  *   node.exe                 运行时(用户机器不用装 Node)
  *   dist/                    后端与 packages 的编译产物
  *   apps/web/dist/           前端静态文件
@@ -36,9 +36,12 @@ const wantElectron = !args.has('--no-electron');
 const wantZip = args.has('--zip');
 const zipOnly = args.has('--zip-only');
 const wantInstaller = args.has('--installer');
+const wantWeb = args.has('--web');
 const signArg = process.argv.slice(2).find((a) => a.startsWith('--sign='));
 const signThumb = signArg ? signArg.slice('--sign='.length).trim() : '';
-const outDir = process.env.HH_PACK_DIR ? path.resolve(process.env.HH_PACK_DIR) : path.join(root, 'HarnessHub');
+const outDir = process.env.HH_PACK_DIR
+  ? path.resolve(process.env.HH_PACK_DIR)
+  : path.join(root, wantWeb ? 'web' : 'desktop');
 
 /** 从 electron 的下载缓存里找最新的 win32-x64 包: 离线可用, 不联网。 */
 function findElectronZip() {
@@ -322,6 +325,122 @@ for (const dep of deps) {
   cpSync(dep, target, { recursive: true, dereference: true });
 }
 log(`生产依赖条目: ${deps.length}`);
+
+// 5.5) 网页版: 只要服务端 + 前端静态文件 + 浏览器启动器, 不打 Electron/安装器。
+if (wantWeb) {
+  const webVbs = `' Harness Hub web launcher.
+' Starts the backend hidden (via scripts\\start.ps1), waits for data\\runtime.json + /api/health,
+' then opens the UI in the default browser. Double-click this file to start.
+Option Explicit
+
+Dim fso, sh, base, nodeExe, entry, dataDir, runtimeFile, port, i, ps1, url
+
+Set fso = CreateObject("Scripting.FileSystemObject")
+Set sh = CreateObject("WScript.Shell")
+
+base = fso.GetParentFolderName(WScript.ScriptFullName)
+sh.CurrentDirectory = base
+dataDir = base & "\\data"
+runtimeFile = dataDir & "\\runtime.json"
+nodeExe = base & "\\node.exe"
+entry = base & "\\dist\\apps\\server\\src\\index.js"
+ps1 = base & "\\scripts\\start.ps1"
+
+If Not fso.FolderExists(dataDir) Then fso.CreateFolder dataDir
+
+If fso.FileExists(runtimeFile) Then
+  port = ReadPort(runtimeFile)
+  If port > 0 Then
+    If IsHealthy(port) Then
+      OpenBrowser port
+      WScript.Quit 0
+    End If
+  End If
+End If
+
+If Not fso.FileExists(nodeExe) Or Not fso.FileExists(entry) Then
+  MsgBox "Harness Hub package is incomplete: node.exe or server bundle is missing.", 16, "Harness Hub"
+  WScript.Quit 1
+End If
+
+sh.Environment("PROCESS")("HH_ROOT") = base
+sh.Environment("PROCESS")("HH_DATA_DIR") = dataDir
+sh.Environment("PROCESS")("HH_PORT") = "0"
+sh.Run "powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File """ & ps1 & """", 0, False
+
+For i = 1 To 150
+  WScript.Sleep 200
+  If fso.FileExists(runtimeFile) Then
+    port = ReadPort(runtimeFile)
+    If port > 0 Then
+      If IsHealthy(port) Then
+        OpenBrowser port
+        WScript.Quit 0
+      End If
+    End If
+  End If
+Next
+
+MsgBox "Harness Hub backend did not start within 30 seconds." & vbCrLf & vbCrLf & _
+      "Run the following command in this folder to see the error:" & vbCrLf & _
+      "  node dist\\apps\\server\\src\\index.js", 48, "Harness Hub"
+WScript.Quit 1
+
+Function ReadPort(file)
+  Dim f, text, re, matches
+  ReadPort = 0
+  On Error Resume Next
+  Set f = fso.OpenTextFile(file, 1)
+  text = f.ReadAll
+  f.Close
+  Set re = New RegExp
+  re.Pattern = """port""\\s*:\\s*(\\d+)"
+  Set matches = re.Execute(text)
+  If matches.Count > 0 Then ReadPort = CLng(matches(0).SubMatches(0))
+  On Error GoTo 0
+End Function
+
+Function IsHealthy(port)
+  Dim xhr
+  IsHealthy = False
+  On Error Resume Next
+  Set xhr = CreateObject("MSXML2.XMLHTTP")
+  xhr.Open "GET", "http://127.0.0.1:" & port & "/api/health", False
+  xhr.Send
+  If Err.Number = 0 And xhr.Status = 200 Then IsHealthy = True
+  On Error GoTo 0
+End Function
+
+Sub OpenBrowser(port)
+  url = "http://127.0.0.1:" & port & "/"
+  sh.Run url, 1, False
+End Sub
+`;
+  writeFileSync(path.join(outDir, 'Start-HarnessHub.vbs'), webVbs, 'ascii');
+  writeFileSync(
+    path.join(outDir, 'README.txt'),
+    [
+      'Harness Hub 网页版',
+      '',
+      '启动: 双击 Start-HarnessHub.vbs',
+      '  它会在后台拉起服务(不弹黑框), 端口就绪后用默认浏览器打开界面。',
+      '',
+      '数据: 全部在 data\\ 目录(数据库 / 私有 home / 运行日志 / 产物)。',
+      '  升级或重装只需替换程序文件, data\\ 保留即可。',
+      '',
+      '端口: 每次启动自动选空闲端口, 实际端口写在 data\\runtime.json。',
+      '关闭: 在界面里正常关掉页面后, 服务会在约 2.5 秒后自动退出;',
+      '  若想立刻停掉, 结束 node.exe 进程即可。',
+      '',
+      `版本: ${pkg.version}`,
+    ].join('\r\n'),
+    'utf8',
+  );
+  const webSize = dirSize(outDir);
+  log(`网页版完成: ${(webSize.bytes / 1024 / 1024).toFixed(1)} MB / ${webSize.files} 文件 -> ${outDir}`);
+  log('双击 Start-HarnessHub.vbs 启动');
+  process.exit(0);
+}
 
 // 6) Electron 桌面壳。不重新下载: 直接用本机 electron 缓存里的 win32-x64 zip 解压,
 //    再把 apps/desktop 放进 resources/app(main.js 自己拉起包内 node.exe)。

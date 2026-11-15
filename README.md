@@ -44,8 +44,8 @@ npm run dev:web                              # 前端 4311, 代理 /api 到 4310
 
 ### Windows 桌面版(可选)
 
-`npm run pack` 把构建产物、`node.exe`、生产依赖与一个 10 KB 启动器打到 `D:\1hobby\HarnessHub`(可用 `HH_PACK_DIR` 改),
-双击 `HarnessHub.exe` 就是 1440×900 的桌面窗口, 数据在 `HarnessHub\data`, 重打包只换程序文件、保留数据。
+`npm run pack` 把构建产物、`node.exe`、生产依赖与一个 10 KB 启动器打到 `D:\1hobby\desktop`(可用 `HH_PACK_DIR` 改),
+双击 `HarnessHub.exe` 就是 1440×900 的桌面窗口, 数据在 `desktop\data`, 重打包只换程序文件、保留数据。`npm run pack -- --web` 只产出网页版到 `D:\1hobby\web`(双击 `Start-HarnessHub.vbs` 用浏览器打开)。
 
 - Electron 内核从本机 `%LOCALAPPDATA%\electron\Cache` 里的 win32-x64 zip 解压, 不联网; 也可用 `HH_ELECTRON_ZIP` 指定。
 - 启动器(`apps/desktop/launcher.cs`, 打包时用系统自带 `csc` 编译)负责 `--no-sandbox`、关硬错误弹窗、设 `HH_ERROR_MODE=1`;
