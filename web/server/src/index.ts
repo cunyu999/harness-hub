@@ -273,7 +273,7 @@ async function main(): Promise<void> {
  *
  * 这个开关是**进程级**的、会被子进程继承, 但 Node 调不到 SetErrorMode, 所以只能借 PowerShell:
  * 若当前进程不是经由 scripts/start.ps1 启动(HH_ERROR_MODE 未置位), 就用 start.ps1 重新拉起自己,
- * 然后原样转发退出码。这样无论是 `npm start`、IDE 直接跑, 还是 `node dist/apps/server/src/index.js`,
+ * 然后原样转发退出码。这样无论是 `npm start`、IDE 直接跑, 还是 `node dist/web/server/src/index.js`,
  * 拿到的都是"不弹框"的进程树。
  */
 function ensureWindowsErrorMode(): void {

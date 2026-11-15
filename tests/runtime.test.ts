@@ -3,7 +3,7 @@
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { UiWatchdog, type UiStopReason } from '../apps/server/src/runtime-control.js';
+import { UiWatchdog, type UiStopReason } from '../web/server/src/runtime-control.js';
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 

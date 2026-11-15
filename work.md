@@ -54,7 +54,7 @@
 - `exec.ts`: 解析本机可执行文件(`whichSync` 扫 `PATHEXT`、跳过 sh 垫片、`resolveClaudeBinary` 从 .cmd 解析真实 .exe)、`buildChildEnv`(去重、清 `PYTHONPATH/PYTHONHOME/...`、从 PATH 剔除 `\WindowsApps`)、`killProcessTree()`(Windows 用 `taskkill /T /F` 杀整棵树)。
 - `diag.ts`: `openDiagLog()` 按目录落 `stderr.log`, 单文件 4MB 封顶; 目录为空时返回 null, 不影响离线/mock 运行。
 
-### 2.4 服务(`apps/server`)
+### 2.4 服务(`web/server`)
 - `index.ts`: 单实例锁(`runtime_leases` + PID 存活检查)、恢复未完成状态、装配适配器、`UiWatchdog`、`ensureWindowsErrorMode()`(见坑 §6.5)。
 - `http.ts`: 手写路由 + 校验; 关键接口:
   - `GET /api/health`、`GET /api/runtime`(关停策略/心跳)、`GET /api/tasks`、`GET /api/tasks/:id`
@@ -68,7 +68,7 @@
   - 安全: 只接受本机 Host、Origin 校验、非 JSON body 415。
 - `runtime-control.ts`: 页面心跳(2s)、close-intent、12s 空闲兜底 → 默认关页约 2.5s 后优雅关停; `HH_EXIT_WITH_UI=0` 常驻。
 
-### 2.5 前端(`apps/web`)
+### 2.5 前端(`web/ui`)
 - 单页三栏: 左任务列表 + 中协作画布 + 右 dock(计划/对话/审批/审核/产物/事件)。
 - 画布是**树形卡片图**: 根卡(主控)+ 计划卡 + 席位行 + 交付卡; 连线是独立 SVG 层(贝塞尔 + 活动光点), 坐标用 `[data-ck]` 实测, 卡片是 HTML。
 - 计划面板: 列宽模板(目标 auto / 执行者 96 / 状态 72), 状态列是「彩色圆点 + 中性文字」(`.state`), 点任意行打开**工作项详情**弹窗(完整目标、输入、验收标准、执行记录、产物、验证、执行结论), Esc 关闭。
@@ -102,7 +102,7 @@
 
 已做的三层修复:
 1. **不产生"位置不可用"**: 验收脚本默认**不再**打开真实资源管理器窗口(要 `HH_ACCEPT_SHELL=1` 才开), 且打开后先关窗口再删目录。
-2. **不产生 0xC0000142 弹框**: `scripts/start.ps1` 调 `SetErrorMode(SEM_FAILCRITICALERRORS|SEM_NOGPFAULTERRORBOX|SEM_NOOPENFILEERRORBOX)`(进程级、子进程继承); `apps/server/src/index.ts` 的 `ensureWindowsErrorMode()` 在检测不到 `HH_ERROR_MODE=1` 时用 `start.ps1` **重新拉起自己**。
+2. **不产生 0xC0000142 弹框**: `scripts/start.ps1` 调 `SetErrorMode(SEM_FAILCRITICALERRORS|SEM_NOGPFAULTERRORBOX|SEM_NOOPENFILEERRORBOX)`(进程级、子进程继承); `web/server/src/index.ts` 的 `ensureWindowsErrorMode()` 在检测不到 `HH_ERROR_MODE=1` 时用 `start.ps1` **重新拉起自己**。
 3. **不产生 0xC0000005 弹框**: 桌面版统一经 10 KB 启动器拉起(固定 `--no-sandbox`, 并关掉 error mode); 不要再从 `Start-Process`/脚本里直接跑 `HarnessHubCore.exe`。
 
 **剩余风险**: 若用户仍看到弹窗, 先记**弹窗标题**与时间, 再按 §6.2 的方法定位是哪个子进程没继承到 error mode。
@@ -130,7 +130,7 @@ git status --porcelain        # 应为空
 
 ### 3.4 Windows 桌面版(Electron 壳, 2026-11-10)
 
-- 同一产物目录 `D:\1hobby\desktop` 现在双击 `HarnessHub.exe`: 这是 10 KB 的启动器(源码 `apps/desktop/launcher.cs`, 打包时用系统自带 `csc` 现编), 它拉起 `HarnessHubCore.exe`(Electron 43.3.0, 从本机 `%LOCALAPPDATA%\electron\Cache` 里的 win32-x64 zip 解压, 不联网); 壳进程 `resources/app/main.js` 起包内 `node.exe` 跑后端(随机端口, 数据在 `data\`), 再开 1440×900 窗口。
+- 同一产物目录 `D:\1hobby\desktop` 现在双击 `HarnessHub.exe`: 这是 10 KB 的启动器(源码 `desktop/launcher.cs`, 打包时用系统自带 `csc` 现编), 它拉起 `HarnessHubCore.exe`(Electron 43.3.0, 从本机 `%LOCALAPPDATA%\electron\Cache` 里的 win32-x64 zip 解压, 不联网); 壳进程 `resources/app/main.js` 起包内 `node.exe` 跑后端(随机端口, 数据在 `data\`), 再开 1440×900 窗口。
 - 为什么必须加启动器: 这台机器上 Chromium 沙箱初始化会让 Electron 在 app ready 之前 `0xC0000005` 退出(换 42/43 版本、关 GPU 都一样), 必须带 `--no-sandbox`; 而双击 exe 传不了参数。DSH 自己的 dsh-pet 也是带 `--no-sandbox` 跑的, 可作佐证。
 - 启动器另外做两件事: `SetErrorMode(0x0001|0x0002|0x8000)` 关掉硬错误弹窗(整棵进程树继承), 设 `HH_ERROR_MODE=1` 让后端不再经 PowerShell 重启自己。
 - 关窗流程: 壳拦截 `close` → 查 `/api/runtime` 的 `activeSessions`, 有任务先弹原生确认框("还有 N 个任务在运行") → `win.destroy()` → 后端 `close-intent` 优雅退出(实测 ~2.5s, exit code 0, `runtime.json` 删除); 6s 不退才 `taskkill /T /F`。
@@ -146,7 +146,7 @@ git status --porcelain        # 应为空
 - **数据全部收进安装目录**(2026-11-10): 启动器启动前建 `data\tmp`, 并把 `TEMP`/`TMP`/`TMPDIR` 指过去 —— Electron、后端、harness 子进程都继承, 不在系统 `%TEMP%` 留文件; 崩溃转储也改到 `data\electron\Crashpad` 并加 `disable-crash-reporter`(否则崩一次就在 `%LOCALAPPDATA%\CrashDumps` 留 `.dmp`)。实测: 删 `data` 后启动 → 全盘扫 `%USERPROFILE%`/`%LOCALAPPDATA%`/`%APPDATA%`/`%TEMP%`(3 层) 新增文件 181 个, 逐个归属全是其它程序(MATLAB、抖音、Edge 临时 profile 等), 没有一个是本程序的。
 - 「应用和功能」条目: 安装器装时写 HKCU 卸载键; 桌面壳启动时若同目录有 `Uninstall.exe` 再用 `reg.exe ... /reg:32` 补写一次(补齐 `InstallLocation`/`QuietUninstallString`, 并兜住安装器写失败或用户手动搬目录的情况)。zip 绿色版没有 `Uninstall.exe`, 不写任何注册表。
 - 开始菜单/桌面快捷方式改成安装器的可选组件(`Section /o`, 默认不勾), 需要才装。
-- 图标(2026-11-10): `scripts/make-icon.mjs` 用 Edge headless 把 `apps/web/public/favicon.svg` 渲成 512 PNG, 自写 PNG 解码与 ICO 编码, 生成 `apps/desktop/assets/icon.png` / `icon.ico`; 窗口用 png, 启动器( csc `/win32icon` )、内核 exe( rcedit, 缺了就跳过 )与安装器( `MUI_ICON` )用 ico。
+- 图标(2026-11-10): `scripts/make-icon.mjs` 用 Edge headless 把 `web/ui/public/favicon.svg` 渲成 512 PNG, 自写 PNG 解码与 ICO 编码, 生成 `desktop/assets/icon.png` / `icon.ico`; 窗口用 png, 启动器( csc `/win32icon` )、内核 exe( rcedit, 缺了就跳过 )与安装器( `MUI_ICON` )用 ico。
 
 ---
 
@@ -214,7 +214,7 @@ git status --porcelain        # 应为空
 - **在 `D:\1hobby` 里直接运行任何 exe, 拿到的是低完整性令牌**(`whoami /groups` 显示 `Mandatory Label\Low Mandatory Level`, 而正常 pwsh 是 High)。低完整性对 `HKCU\Software` 只读, 于是 NSIS 的 `WriteRegStr` 和 `reg.exe add` 都报 `拒绝访问`。**验证安装器/桌面壳要把 exe 放到 `%TEMP%`、Downloads 这类工作区外的路径再跑**: 同一份 setup 从 `%TEMP%` 跑, 卸载键、`data\tmp`、卸载删除全部正常。别把它误判成产品缺陷。
 - **codex 的 `--version` 也会在 home 下建 `tmp/arg0-*` 目录**: `detect.ts` 探测版本时把 `CODEX_HOME` / `CLAUDE_CONFIG_DIR` / `DSH_HOME` 指到 `<数据目录>/tmp/detect/...`, 否则每点一次「执行配置」都会在 `~/.codex` 里留垃圾。
 - **`scripts/installer.nsi` 的 UTF-8 BOM 会被编辑器去掉**, 然后 makensis 报 `Bad text encoding: ...installer.nsi:1`。`buildInstaller()` 编译前会自动补 BOM, 但别的工具改完该文件后最好顺手确认一下。
-- **复制 `~/.dsh/profiles` 会连带 `desktop/node_modules`(540 MB / 29k 文件)**, 而控制面只跑 `dsh --profile acp`。`apps/server/src/homes.ts` 的 `SKIP_DIR_NAMES` 现在跳过 `node_modules`; 以后新增 COPY_DIRS 时别把依赖目录算进"凭据/配置"。
+- **复制 `~/.dsh/profiles` 会连带 `desktop/node_modules`(540 MB / 29k 文件)**, 而控制面只跑 `dsh --profile acp`。`web/server/src/homes.ts` 的 `SKIP_DIR_NAMES` 现在跳过 `node_modules`; 以后新增 COPY_DIRS 时别把依赖目录算进"凭据/配置"。
 
 ### 6.3 服务生命周期
 - 桌面壳里**不要设 `HH_EXIT_WITH_UI=0`**: 它会把 `close-intent` 一起禁掉(`runtime-control.ts:84` 直接返回 disabled), 关窗时后端不退出, 壳只能硬杀。桌面壳保持默认, 由 `win.destroy()` 触发 unload 后的优雅关停。
@@ -222,8 +222,8 @@ git status --porcelain        # 应为空
   - 做截图/接口验收时先 `$env:HH_EXIT_WITH_UI='0'` 起服务, 结束再切回默认;
   - **后台 job 显示 completed 不代表服务在跑**;
   - `GET /api/health` 看不到关停策略, 要看 `GET /api/runtime` 的 `exitOnUiClose / pageSeen`。
-- 杀服务进程要用 `-match 'apps[\\/]server[\\/]src[\\/]index\.js'`; 用 `-like '*dist/apps/server*'` 匹配不到反斜杠路径(曾经杀不干净, 出现两个实例抢锁)。
-- `node dist/apps/server/src/index.js` 现在会自动套一层 `start.ps1`, 于是**外层 node + 内层 node** 两个进程是正常的, 不是重复启动。
+- 杀服务进程要用 `-match 'apps[\\/]server[\\/]src[\\/]index\.js'`; 用 `-like '*dist/web/server*'` 匹配不到反斜杠路径(曾经杀不干净, 出现两个实例抢锁)。
+- `node dist/web/server/src/index.js` 现在会自动套一层 `start.ps1`, 于是**外层 node + 内层 node** 两个进程是正常的, 不是重复启动。
 
 ### 6.4 接口与数据语义
 - `POST /api/tasks` **不会自动规划**, 必须再 `POST /api/tasks/:id/plan`。

@@ -6,20 +6,20 @@
   "description": "多 Harness 统一调度系统 (Codex / Claude Code / DeepSeek Harness)",
   "workspaces": [
     "packages/*",
-    "apps/*"
+    "desktop"
   ],
   "scripts": {
     "build": "npm run build:server && npm run build:web",
     "build:server": "tsc -p tsconfig.json",
-    "build:web": "vite build --config apps/web/vite.config.ts",
+    "build:web": "vite build --config web/ui/vite.config.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "start": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start.ps1",
     "test": "npm run build:server && node --test \"dist/tests/**/*.test.js\"",
     "doctor": "node scripts/doctor.mjs",
     "pack": "node scripts/pack-portable.mjs",
-    "dev:web": "vite --config apps/web/vite.config.ts",
+    "dev:web": "vite --config web/ui/vite.config.ts",
     "dev:server": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start.ps1",
-    "typecheck:web": "tsc -p apps/web/tsconfig.json --noEmit"
+    "typecheck:web": "tsc -p web/ui/tsconfig.json --noEmit"
   },
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "0.3.317",

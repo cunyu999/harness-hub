@@ -1,34 +1,56 @@
 # Harness Hub · 多 Harness 统一调度
 
-在**本机**统一调度多个原生 AI 编码 harness(Codex、Claude Code、DeepSeek Harness, 可扩展 Hermes 等),
-由程序状态机负责计划版本、批准门槛、依赖与并发、审核规则、产物验证与故障恢复, 由模型负责规划判断与执行。
+在**本机**统一调度多个原生 AI 编码 harness(Codex、Claude Code、DeepSeek Harness, 可扩展 Hermes),
+程序负责计划版本、批准门槛、依赖与并发、审核规则、产物验证与故障恢复, 模型负责规划判断与执行。
 
-- 技术栈: TypeScript + Node.js + React + SQLite(内置 `node:sqlite`), 本地网页 + 本机后端; 另可打成 Windows 桌面版(Electron 壳, 可选)。
-- 只监听 `127.0.0.1`, 不做多用户、不做云端部署。
-- 全部文件(代码、依赖、日志、数据库、工作区、凭据副本)都在本目录内。
+同一套后端内核提供两种打开方式:
+
+| 目录 | 版本 | 怎么用 | 详细说明 |
+| --- | --- | --- | --- |
+| `web/` | **网页版** | `npm start` 后用浏览器打开 <http://127.0.0.1:4310> | [web/README.md](web/README.md) |
+| `desktop/` | **软件版** | `npm run pack` 生成 `HarnessHub.exe`, 双击运行 | [desktop/README.md](desktop/README.md) |
+
+`packages/` 是两个版本共用的调度内核(contracts / core / storage / adapters), 不重复实现。
 
 ## 目录结构
 
 ```text
-D:\1hobby
-├─ dev\        源码仓库(本文件所在, 下面所有命令都在这里执行)
-├─ web\        网页版成品(双击 Start-HarnessHub.vbs, 数据在 web\data)
-└─ desktop\    桌面版成品(双击 HarnessHub.exe, 数据在 desktop\data)
+harness-hub/
+├─ web/                  网页版: 后端 API + React 前端
+│  ├─ README.md
+│  ├─ server/            本机 HTTP/SSE 服务、状态机宿主、适配器装配
+│  └─ ui/                Vite + React 界面(构建到 web/ui/dist)
+├─ desktop/              软件版: Electron 壳 + 10 KB 启动器
+│  ├─ README.md
+│  ├─ main.js            起包内 node.exe 跑后端, 再开窗口
+│  ├─ launcher.cs        双击入口: --no-sandbox、关硬错误弹窗、设 HH_ERROR_MODE
+│  └─ assets/            应用图标(png / ico)
+├─ packages/             共用: contracts(契约) / core(引擎) / storage(SQLite) / adapters(harness 适配)
+├─ scripts/              启动、打包、图标、验收、磁盘体检
+├─ tests/                node:test, 73 项
+├─ docs/                 进度、决策、验收、兼容性、harness 配置说明
+└─ work.md               交接文档(踩过的坑)
 ```
 
 ## 快速开始
 
-前置: Node.js >= 24(`node:sqlite` 需要), 本机已登录至少一个 harness。
+前置: **Node.js >= 24**(需要内置 `node:sqlite`), 本机已登录至少一个 harness(Codex / Claude Code / DeepSeek Harness)。
 
 ```powershell
 git clone https://github.com/cunyu999/harness-hub.git
 cd harness-hub
 npm install
-npm run build                     # 编译后端 + 打包前端
-npm start                         # 也可以用 node dist/apps/server/src/index.js(会自动套一层不弹框的启动器)
+npm run build        # 编译后端到 dist/, 打包前端到 web/ui/dist/
+npm start            # 单实例, 默认 http://127.0.0.1:4310
 ```
 
-浏览器打开 <http://127.0.0.1:4310>。
+浏览器打开 <http://127.0.0.1:4310> 就是网页版。要桌面窗口就继续:
+
+```powershell
+npm run pack -- --installer --zip    # 产出 desktop/HarnessHub.exe 与 release/*.zip
+```
+
+打包需要本机 `%LOCALAPPDATA%\electron\Cache` 里有 Electron 的 win32-x64 zip, 详见 [desktop/README.md](desktop/README.md)。
 
 开发模式(两个终端):
 
@@ -41,26 +63,17 @@ npm run dev:web                              # 前端 4311, 代理 /api 到 4310
 
 | 命令 | 作用 |
 | --- | --- |
-| `npm run build` | 编译 TS 到 `dist/` 并打包前端到 `apps/web/dist` |
+| `npm run build` | 编译 TS 到 `dist/`, 打包前端到 `web/ui/dist` |
 | `npm start` | 启动服务(单实例, 端口 4310) |
-| `npm test` | 编译并运行 `tests/` 下的自动化测试 |
-| `npm run typecheck` | 后端与共享包类型检查 |
-| `npm run typecheck:web` | 前端类型检查 |
+| `npm test` | 编译并运行 `tests/` 下的自动化测试(73 项) |
+| `npm run typecheck` / `typecheck:web` | 后端与共享包 / 前端类型检查 |
+| `npm run pack` | 打包桌面版到仓库外的 `desktop/`(同级目录) |
+| `npm run pack -- --web` | 打包网页版绿色包到同级 `web/` |
+| `npm run doctor` | 磁盘体检(默认只读, `--clean` 清测试库/孤儿 home) |
 
 环境变量(可选): `HH_PORT`(默认 4310)、`HH_HOST`(默认 127.0.0.1)、`HH_ROOT`(默认本目录)、
 `HH_SEED_PROFILES=0` 关闭首次启动的示例执行配置。
-演练或测试时可用 `HH_DATA_DIR` / `HH_HOMES_DIR` / `HH_RUNS_DIR` 指向隔离目录, 避免污染正式库与工作区。
-
-### Windows 桌面版(可选)
-
-`npm run pack` 把构建产物、`node.exe`、生产依赖与一个 10 KB 启动器打到 `D:\1hobby\desktop`(可用 `HH_PACK_DIR` 改),
-双击 `HarnessHub.exe` 就是 1440×900 的桌面窗口, 数据在 `desktop\data`, 重打包只换程序文件、保留数据。`npm run pack -- --web` 只产出网页版到 `D:\1hobby\web`(双击 `Start-HarnessHub.vbs` 用浏览器打开)。
-
-- Electron 内核从本机 `%LOCALAPPDATA%\electron\Cache` 里的 win32-x64 zip 解压, 不联网; 也可用 `HH_ELECTRON_ZIP` 指定。
-- 启动器(`apps/desktop/launcher.cs`, 打包时用系统自带 `csc` 编译)负责 `--no-sandbox`、关硬错误弹窗、设 `HH_ERROR_MODE=1`;
-  直接双击 `HarnessHubCore.exe` 可能因沙箱初始化崩溃, 不要绕过启动器。
-- `npm run pack -- --no-electron` 只打 Edge 版(靠 `HarnessHub-Edge.vbs` 起浏览器窗口)。
-
+演练或测试时用 `HH_DATA_DIR` / `HH_HOMES_DIR` / `HH_RUNS_DIR` 指向隔离目录, 避免污染正式库与工作区。
 ### 关掉网页就停服务
 
 默认(`HH_EXIT_WITH_UI=1`)后台进程的生命周期跟随网页:
@@ -352,8 +365,8 @@ node scripts/acceptance-live.mjs    # 真实 harness 闭环(会消耗额度, 需
 ## 目录
 
 ```
-apps/server        node:http 服务、SSE、静态资源、私有 home 准备
-apps/web           React + Vite 前端(协作图、计划确认、审批、审核、产物、事件)
+web/server        node:http 服务、SSE、静态资源、私有 home 准备
+web/ui           React + Vite 前端(协作图、计划确认、审批、审核、产物、事件)
 packages/contracts 实体类型、状态枚举、事件类型、Zod 请求体
 packages/storage   node:sqlite 封装、迁移、仓储层
 packages/core      计划校验、调度、提示词、事件总线、任务引擎
@@ -371,7 +384,7 @@ docs               进度、决策(ADR)、兼容性、验收矩阵、证据、ha
 | 不在仓库里 | 说明 |
 | --- | --- |
 | Codex / Claude Code / DSH 本体 | 各自体积大、许可证不同、且与你本机版本绑定; 装法见 [docs/harness-setup.md](docs/harness-setup.md) |
-| `node_modules/`、`dist/`、`apps/web/dist/` | `npm install && npm run build` 生成 |
+| `node_modules/`、`dist/`、`web/ui/dist/` | `npm install && npm run build` 生成 |
 | `.local/` | 数据库、私有 home(凭据副本)、工作区、`.local/tools` 里的 DSH、日志、归档 |
 | 任何密钥 / token | 只存在你本机原有配置与项目内私有 home, 不进仓库 |
 | 界面截图 | 与运行无关, 会显著撑大仓库 |
@@ -397,9 +410,9 @@ docs               进度、决策(ADR)、兼容性、验收矩阵、证据、ha
 - **0xC0000142**: 加载器失败(常见于 PATH 里的 python 商店别名 stub)。`scripts/start.ps1` 启动时调
   `SetErrorMode(SEM_FAILCRITICALERRORS|SEM_NOGPFAULTERRORBOX|SEM_NOOPENFILEERRORBOX)`, 这个开关是进程级且被
   **子进程继承**, 于是 node → harness → python/cmd 这条链上再失败只会拿到退出码, 不再弹框。
-  为避免"必须记住用哪个命令启动", 服务入口 `apps/server/src/index.ts` 在 `main()` 第一行检查
+  为避免"必须记住用哪个命令启动", 服务入口 `web/server/src/index.ts` 在 `main()` 第一行检查
   `HH_ERROR_MODE`; 没置位就用 `start.ps1` 重新拉起自己再转发退出码 —— 所以 `npm start`、IDE 直接运行、
-  `node dist/apps/server/src/index.js` 三种启动方式都安全(会看到外层 node + 内层 node 两个进程, 属正常)。
+  `node dist/web/server/src/index.js` 三种启动方式都安全(会看到外层 node + 内层 node 两个进程, 属正常)。
 - **「位置不可用 / Location is not available」**: 资源管理器窗口指向了已被删除的目录。原因通常是
   "打开了某个产物所在文件夹之后, 那个任务被删除/归档清理"。现在没有自动清理会去删正在被浏览的目录;
   验收脚本默认不弹真实窗口(`HH_ACCEPT_SHELL=1` 才弹), 且打开后会先关掉再清理。

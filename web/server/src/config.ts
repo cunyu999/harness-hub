@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
-/** 从 dist/apps/server/src 或 apps/server/src 向上找到含 package.json 的项目根。 */
+/** 从 dist/web/server/src 或 web/server/src 向上找到含 package.json 的项目根。 */
 function findRoot(): string {
   let dir = here;
   for (let i = 0; i < 6; i += 1) {
@@ -55,7 +55,7 @@ export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     dbPath: path.join(resolvedDataDir, 'harness-hub.db'),
     host: process.env.HH_HOST ?? '127.0.0.1',
     port: Number(process.env.HH_PORT ?? 4310),
-    webDist: path.join(root, 'apps', 'web', 'dist'),
+    webDist: path.join(root, 'web', 'ui', 'dist'),
     homesDir: process.env.HH_HOMES_DIR ? path.resolve(process.env.HH_HOMES_DIR) : path.join(localDir, 'homes'),
     runsDir: process.env.HH_RUNS_DIR ? path.resolve(process.env.HH_RUNS_DIR) : path.join(localDir, 'runs'),
     logsDir: path.join(localDir, 'logs'),

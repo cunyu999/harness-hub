@@ -5,7 +5,7 @@
  * 产物目录默认 D:\1hobby\desktop(可用 HH_PACK_DIR 覆盖); 加 --web 时只产出网页版到 D:\1hobby\web。自带:
  *   node.exe                 运行时(用户机器不用装 Node)
  *   dist/                    后端与 packages 的编译产物
- *   apps/web/dist/           前端静态文件
+ *   web/ui/dist/           前端静态文件
  *   node_modules/            仅生产依赖(从当前安装裁剪, 不重新下载)
  *   scripts/start.ps1        关掉硬错误弹窗后再拉起 node
  *   HarnessHub.exe           启动器(系统 csc 现编的小 WinExe, 带 --no-sandbox 拉起内核)
@@ -241,7 +241,7 @@ if (!skipBuild) {
   log('构建后端与前端...');
   run('npm', ['run', 'build']);
 }
-for (const required of ['dist/apps/server/src/index.js', 'apps/web/dist/index.html', 'scripts/start.ps1']) {
+for (const required of ['dist/web/server/src/index.js', 'web/ui/dist/index.html', 'scripts/start.ps1']) {
   if (!existsSync(path.join(root, required))) {
     console.error(`[pack] 缺少 ${required}, 请先 npm run build`);
     process.exit(1);
@@ -278,8 +278,8 @@ cpSync(path.join(root, 'dist'), path.join(outDir, 'dist'), {
     return !src.includes(`${path.sep}tests${path.sep}`) && !src.endsWith(`${path.sep}tests`);
   },
 });
-mkdirSync(path.join(outDir, 'apps', 'web'), { recursive: true });
-cpSync(path.join(root, 'apps', 'web', 'dist'), path.join(outDir, 'apps', 'web', 'dist'), { recursive: true });
+mkdirSync(path.join(outDir, 'web', 'ui'), { recursive: true });
+cpSync(path.join(root, 'web', 'ui', 'dist'), path.join(outDir, 'web', 'ui', 'dist'), { recursive: true });
 mkdirSync(path.join(outDir, 'scripts'), { recursive: true });
 cpSync(path.join(root, 'scripts', 'start.ps1'), path.join(outDir, 'scripts', 'start.ps1'));
 
@@ -294,7 +294,7 @@ writeFileSync(
       private: true,
       type: 'module',
       description: '多 Harness 统一调度系统(便携版)',
-      main: 'dist/apps/server/src/index.js',
+      main: 'dist/web/server/src/index.js',
     },
     null,
     2,
@@ -344,7 +344,7 @@ sh.CurrentDirectory = base
 dataDir = base & "\\data"
 runtimeFile = dataDir & "\\runtime.json"
 nodeExe = base & "\\node.exe"
-entry = base & "\\dist\\apps\\server\\src\\index.js"
+entry = base & "\\dist\\web\\server\\src\\index.js"
 ps1 = base & "\\scripts\\start.ps1"
 
 If Not fso.FolderExists(dataDir) Then fso.CreateFolder dataDir
@@ -384,7 +384,7 @@ Next
 
 MsgBox "Harness Hub backend did not start within 30 seconds." & vbCrLf & vbCrLf & _
       "Run the following command in this folder to see the error:" & vbCrLf & _
-      "  node dist\\apps\\server\\src\\index.js", 48, "Harness Hub"
+      "  node dist\\web\\server\\src\\index.js", 48, "Harness Hub"
 WScript.Quit 1
 
 Function ReadPort(file)
@@ -444,15 +444,15 @@ End Sub
 }
 
 // 6) Electron 桌面壳。不重新下载: 直接用本机 electron 缓存里的 win32-x64 zip 解压,
-//    再把 apps/desktop 放进 resources/app(main.js 自己拉起包内 node.exe)。
+//    再把 desktop 放进 resources/app(main.js 自己拉起包内 node.exe)。
 let desktopExe = false;
 if (wantElectron) {
   const zip = findElectronZip();
-  const desktopMain = path.join(root, 'apps', 'desktop', 'main.js');
+  const desktopMain = path.join(root, 'desktop', 'main.js');
   if (!zip) {
     log('未找到 electron 缓存(HH_ELECTRON_ZIP 或 %LOCALAPPDATA%\\electron\\Cache), 跳过桌面壳, 只保留 Edge 启动器');
   } else if (!existsSync(desktopMain)) {
-    console.error('[pack] 缺少 apps/desktop/main.js');
+    console.error('[pack] 缺少 desktop/main.js');
     process.exit(1);
   } else {
     log(`解压 Electron 运行时 ${path.basename(zip)} ...`);
@@ -481,17 +481,17 @@ if (wantElectron) {
     rmSync(path.join(outDir, 'resources', 'default_app.asar'), { force: true });
     mkdirSync(path.join(outDir, 'resources', 'app'), { recursive: true });
     cpSync(desktopMain, path.join(outDir, 'resources', 'app', 'main.js'));
-    cpSync(path.join(root, 'apps', 'desktop', 'package.json'), path.join(outDir, 'resources', 'app', 'package.json'));
+    cpSync(path.join(root, 'desktop', 'package.json'), path.join(outDir, 'resources', 'app', 'package.json'));
 
     // 图标: icon.png 给 BrowserWindow, icon.ico 给启动器/内核/安装器。
-    const iconPng = path.join(root, 'apps', 'desktop', 'assets', 'icon.png');
-    const iconIco = path.join(root, 'apps', 'desktop', 'assets', 'icon.ico');
-    if (!existsSync(iconIco)) log('缺少 apps/desktop/assets/icon.ico, 可先运行 node scripts/make-icon.mjs');
+    const iconPng = path.join(root, 'desktop', 'assets', 'icon.png');
+    const iconIco = path.join(root, 'desktop', 'assets', 'icon.ico');
+    if (!existsSync(iconIco)) log('缺少 desktop/assets/icon.ico, 可先运行 node scripts/make-icon.mjs');
     if (existsSync(iconPng)) cpSync(iconPng, path.join(outDir, 'resources', 'app', 'icon.png'));
 
     // 启动器: 双击 exe 带不了 --no-sandbox, 所以用系统自带的 .NET Framework csc 现编一个
     // 小的 WinExe 当门面(它顺手设 SetErrorMode + HH_ERROR_MODE)。没有 csc 就退回裸内核。
-    const launcherSrc = path.join(root, 'apps', 'desktop', 'launcher.cs');
+    const launcherSrc = path.join(root, 'desktop', 'launcher.cs');
     const cscCandidates = [
       path.join(process.env.WINDIR ?? 'C:\\Windows', 'Microsoft.NET', 'Framework64', 'v4.0.30319', 'csc.exe'),
       path.join(process.env.WINDIR ?? 'C:\\Windows', 'Microsoft.NET', 'Framework', 'v4.0.30319', 'csc.exe'),
@@ -539,7 +539,7 @@ sh.CurrentDirectory = base
 dataDir = base & "\\data"
 runtimeFile = dataDir & "\\runtime.json"
 nodeExe = base & "\\node.exe"
-entry = base & "\\dist\\apps\\server\\src\\index.js"
+entry = base & "\\dist\\web\\server\\src\\index.js"
 ps1 = base & "\\scripts\\start.ps1"
 
 If Not fso.FolderExists(dataDir) Then fso.CreateFolder dataDir
@@ -580,7 +580,7 @@ Next
 
 MsgBox "Harness Hub backend did not start within 30 seconds." & vbCrLf & vbCrLf & _
       "Run the following command in this folder to see the error:" & vbCrLf & _
-      "  node dist\\apps\\server\\src\\index.js", 48, "Harness Hub"
+      "  node dist\\web\\server\\src\\index.js", 48, "Harness Hub"
 WScript.Quit 1
 
 Function ReadPort(file)
@@ -657,7 +657,7 @@ writeFileSync(
     '',
     '依赖: 本机已安装并登录的 codex / claude / dsh。程序只调用它们, 不复制认证。',
     '  如果双击后没反应, 在本目录执行下面命令看报错:',
-    '    node dist\\apps\\server\\src\\index.js',
+    '    node dist\\web\\server\\src\\index.js',
     '',
   ]
     .filter((line, index, all) => !(line === '' && all[index - 1] === ''))
@@ -670,7 +670,7 @@ writeFileSync(
 const rcedit = [process.env.HH_RCEDIT, path.join(root, '.local', 'tools', 'rcedit', 'rcedit-x64.exe')]
   .filter(Boolean)
   .find((file) => existsSync(file));
-const iconIcoPath = path.join(root, 'apps', 'desktop', 'assets', 'icon.ico');
+const iconIcoPath = path.join(root, 'desktop', 'assets', 'icon.ico');
 if (desktopExe && rcedit && existsSync(iconIcoPath)) {
   for (const exe of ['HarnessHubCore.exe', 'HarnessHub.exe']) {
     const res = spawnSync(

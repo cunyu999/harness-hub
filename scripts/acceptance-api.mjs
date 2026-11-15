@@ -161,7 +161,7 @@ async function main() {
     JSON.stringify(runtime.json),
   );
 
-  const second = spawnSync(process.execPath, [path.join(ROOT, 'dist/apps/server/src/index.js')], {
+  const second = spawnSync(process.execPath, [path.join(ROOT, 'dist/web/server/src/index.js')], {
     cwd: ROOT,
     encoding: 'utf8',
     timeout: 30000,

@@ -23,9 +23,9 @@
     "packages/storage/src/**/*.ts",
     "packages/adapters/src/**/*.ts",
     "packages/core/src/**/*.ts",
-    "apps/server/src/**/*.ts",
+    "web/server/src/**/*.ts",
     "scripts/**/*.ts",
     "tests/**/*.ts"
   ],
-  "exclude": ["apps/web", "node_modules", "dist", "vendor"]
+  "exclude": ["web/ui", "node_modules", "dist", "vendor"]
 }

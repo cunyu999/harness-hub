@@ -22,7 +22,7 @@ $SEM_NOOPENFILEERRORBOX = 0x8000
 $env:HH_ERROR_MODE = '1'
 
 $root = Split-Path -Parent $PSScriptRoot
-$entry = Join-Path $root 'dist/apps/server/src/index.js'
+$entry = Join-Path $root 'dist/web/server/src/index.js'
 if (-not (Test-Path $entry)) {
   Write-Host "找不到 $entry, 先运行 npm run build" -ForegroundColor Yellow
   exit 1

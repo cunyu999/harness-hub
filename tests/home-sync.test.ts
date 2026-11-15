@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import { homeDirFor, preparePrivateHome } from '../apps/server/src/homes.js';
+import { homeDirFor, preparePrivateHome } from '../web/server/src/homes.js';
 import type { AdapterId, ExecutionProfile } from '../packages/contracts/src/types.js';
 
 const baseRoot = join(process.cwd(), '.local', 'tmp', `home-sync-${process.pid}`);

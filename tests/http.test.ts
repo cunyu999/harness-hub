@@ -12,8 +12,8 @@ import { MockAdapter } from '../packages/adapters/src/mock.js';
 import { Engine } from '../packages/core/src/engine.js';
 import { Db } from '../packages/storage/src/db.js';
 import { Repo } from '../packages/storage/src/repo.js';
-import { loadConfig } from '../apps/server/src/config.js';
-import { ApiServer } from '../apps/server/src/http.js';
+import { loadConfig } from '../web/server/src/config.js';
+import { ApiServer } from '../web/server/src/http.js';
 import { nowIso } from '../packages/core/src/util.js';
 
 const baseRoot = join(process.cwd(), '.local', 'tmp', `http-test-${process.pid}`);

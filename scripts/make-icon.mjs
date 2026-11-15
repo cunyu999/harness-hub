@@ -1,4 +1,4 @@
-// 由 apps/web/public/favicon.svg 生成桌面图标: PNG(512) 与多尺寸 ICO(16..256)。
+// 由 web/ui/public/favicon.svg 生成桌面图标: PNG(512) 与多尺寸 ICO(16..256)。
 // 只用本机 Edge 的 --screenshot 与 node:zlib, 不引入任何 npm 依赖。
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -226,8 +226,8 @@ img{display:block;width:100vw;height:100vh}
   writeFileSync(path.join(outDir, 'icon.ico'), buildIco(images));
 
   const corner = [big.rgba[3], big.rgba[(big.height - 1) * big.width * 4 + 3]];
-  console.log(`[icon] 512 PNG -> apps/desktop/assets/icon.png`);
-  console.log(`[icon] ICO ${icoSizes.join('/')} -> apps/desktop/assets/icon.ico`);
+  console.log(`[icon] 512 PNG -> desktop/assets/icon.png`);
+  console.log(`[icon] ICO ${icoSizes.join('/')} -> desktop/assets/icon.ico`);
   console.log(`[icon] 角点 alpha=${corner.join(',')}${corner.some((a) => a > 0) ? '(不透明, 检查背景)' : '(透明)'}`);
 }
 

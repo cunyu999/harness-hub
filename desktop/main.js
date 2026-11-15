@@ -34,7 +34,7 @@ boot('electron module loaded');
 const APP_ROOT = process.env.HH_APP_ROOT ? path.resolve(process.env.HH_APP_ROOT) : path.dirname(process.execPath);
 const DATA_DIR = path.join(APP_ROOT, 'data');
 const NODE_EXE = path.join(APP_ROOT, 'node.exe');
-const SERVER_ENTRY = path.join(APP_ROOT, 'dist', 'apps', 'server', 'src', 'index.js');
+const SERVER_ENTRY = path.join(APP_ROOT, 'dist', 'web', 'server', 'src', 'index.js');
 const RUNTIME_FILE = path.join(DATA_DIR, 'runtime.json');
 const LOG_FILE = path.join(DATA_DIR, 'logs', 'desktop.log');
 const READY_TIMEOUT_MS = 45_000;
