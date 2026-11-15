@@ -42,6 +42,12 @@ export interface AppConfig {
 
 export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
   const root = overrides.root ?? process.env.HH_ROOT ?? findRoot();
+  // 前端静态文件: 源码仓库与桌面包里是 <root>/web/ui/dist; 网页版绿色包里是 <root>/ui/dist。
+  const webDistCandidates = [
+    path.join(root, 'web', 'ui', 'dist'),
+    path.join(root, 'ui', 'dist'),
+  ];
+  const webDist = webDistCandidates.find((dir) => existsSync(dir)) ?? webDistCandidates[0]!;
   const dataDir = path.join(root, '.local', 'data');
   // HH_DATA_DIR 允许隔离运行(测试/演练), 默认仍是项目内的 .local/data
   const resolvedDataDir = process.env.HH_DATA_DIR ? path.resolve(process.env.HH_DATA_DIR) : dataDir;
@@ -55,7 +61,7 @@ export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     dbPath: path.join(resolvedDataDir, 'harness-hub.db'),
     host: process.env.HH_HOST ?? '127.0.0.1',
     port: Number(process.env.HH_PORT ?? 4310),
-    webDist: path.join(root, 'web', 'ui', 'dist'),
+    webDist,
     homesDir: process.env.HH_HOMES_DIR ? path.resolve(process.env.HH_HOMES_DIR) : path.join(localDir, 'homes'),
     runsDir: process.env.HH_RUNS_DIR ? path.resolve(process.env.HH_RUNS_DIR) : path.join(localDir, 'runs'),
     logsDir: path.join(localDir, 'logs'),

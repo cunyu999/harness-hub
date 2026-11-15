@@ -270,6 +270,8 @@ for (const entry of readdirSync(outDir)) {
 log(`输出目录: ${outDir}`);
 
 // 4) 复制编译产物与前端静态文件。
+//    桌面包: <pkg>/web/ui/dist;网页版绿色包: <pkg>/ui/dist(少一层 web, 避免 web\web\ui)。
+const uiTarget = wantWeb ? path.join(outDir, 'ui', 'dist') : path.join(outDir, 'web', 'ui', 'dist');
 cpSync(path.join(root, 'dist'), path.join(outDir, 'dist'), {
   recursive: true,
   filter: (src) => {
@@ -278,8 +280,8 @@ cpSync(path.join(root, 'dist'), path.join(outDir, 'dist'), {
     return !src.includes(`${path.sep}tests${path.sep}`) && !src.endsWith(`${path.sep}tests`);
   },
 });
-mkdirSync(path.join(outDir, 'web', 'ui'), { recursive: true });
-cpSync(path.join(root, 'web', 'ui', 'dist'), path.join(outDir, 'web', 'ui', 'dist'), { recursive: true });
+mkdirSync(path.dirname(uiTarget), { recursive: true });
+cpSync(path.join(root, 'web', 'ui', 'dist'), uiTarget, { recursive: true });
 mkdirSync(path.join(outDir, 'scripts'), { recursive: true });
 cpSync(path.join(root, 'scripts', 'start.ps1'), path.join(outDir, 'scripts', 'start.ps1'));
 
