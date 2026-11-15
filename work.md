@@ -112,7 +112,7 @@
 代理恢复后已推送: 远端从 `d36c07f` 快进到 **`8019653`**, 与本地一致(`fb1e29a`、`2655f91`、`8019653` 三个提交都上去了)。核对命令:
 
 ```bash
-cd D:\1hobby
+cd D:\1hobby\dev
 git fetch origin main && git log --oneline -1 origin/main
 git status --porcelain        # 应为空
 ```
@@ -206,7 +206,7 @@ git status --porcelain        # 应为空
 - `EnumWindows` + `FindWindow('Location is not available')` 关不掉这类框(窗口可能不在当前桌面/已随进程退出); 唯一可靠做法是**从源头不产生**。
 - **`child.kill()` 在 Windows 上不杀进程树**: 取消/超时后 harness 包壳、`cmd`、工具进程可能还在跑并继续写工作区, 表现为"取消了但文件还在变"。统一用 `packages/adapters/src/exec.ts` 的 `killProcessTree()`(`taskkill /pid <pid> /T /F`, 再兜底 `child.kill()`); 新增取消路径时不要只写 `child.kill()`。
 - 取消后仍要等 `close` 事件再回写 attempt 状态; `taskkill` 是异步生效的, 立刻删工作区/改状态会撞上仍在退出的进程。
-- `Start-Process npm ...` 起不来(npm 是 `npm.cmd`), 用 `powershell -NoProfile -Command "cd D:\1hobby; npm start"` 或后台 job。
+- `Start-Process npm ...` 起不来(npm 是 `npm.cmd`), 用 `powershell -NoProfile -Command "cd D:\1hobby\dev; npm start"` 或后台 job。
 - **Electron 在 harness 的 pwsh 里启动会在 app ready 前 `0xC0000005` 退出**(带 trace 也只到 `electron module loaded`; 换 42/43、关 GPU 都一样)。同一套二进制经 WMI 或 explorer 启动就正常 → 是进程上下文问题, 不是应用代码。稳定做法: 启动器加 `--no-sandbox`(本机 DSH 的 dsh-pet 也这么跑)。
 - **node 用管道 stdio 拉起 `scripts/start.ps1` 时 `Add-Type` 会抛 `Win32Exception`**(start.ps1:14), 后端 code=1 退出; 单独在控制台跑同一个 ps1 却成功。桌面壳直接传 `HH_ERROR_MODE=1` 跳过这次重启。
 - **从 harness 里用 `Start-Process` / `WScript.Shell.Run` 直接起 `HarnessHub.exe` 会卡住**(ShellExecute 路径); 验证桌面版用 `explorer.exe "<exe>"` 或 `Invoke-CimMethod Win32_Process Create`。
@@ -252,15 +252,27 @@ git status --porcelain        # 应为空
 - `.local/`、`node_modules/`、`dist/` 已在 `.gitignore`; **截图与验收原始证据不要提交**, 放 `.local/tmp`。
 - 清理测试残留要用**标题前缀**识别(如 `验收取消`、`验收工作区`), 并且删前确认不是用户真实数据; `acceptance-ui.mjs` 已内置扫描+复查。
 - 不要修改系统文件/全局配置/外部 harness 目录; 只读探测(Get-Command、注册表、npm ls -g)可以, 写入一律限制在 `D:\1hobby`。
-- 直接用全局 `codex` CLI 探测会在 `~/.codex/tmp/arg0-windows/` 建 `codex-arg0*` 临时目录(2026-11-09 实测产生过, 已清理)。以后跑 codex 探针先设 `CODEX_HOME=D:\1hobby\.local\tmp\codex-home`; Claude 同理用 `CLAUDE_CONFIG_DIR`; 这样不会往用户 home 写任何东西。
+- 直接用全局 `codex` CLI 探测会在 `~/.codex/tmp/arg0-windows/` 建 `codex-arg0*` 临时目录(2026-11-09 实测产生过, 已清理)。以后跑 codex 探针先设 `CODEX_HOME=D:\1hobby\dev\.local\tmp\codex-home`; Claude 同理用 `CLAUDE_CONFIG_DIR`; 这样不会往用户 home 写任何东西。
 - Claude SDK 会警告 `canUseTool will not be invoked: permissionMode 'bypassPermissions'`: 该模式下审批回调不生效, 只读语义要靠 deny 规则或 PreToolUse, 别以为回调在把关。
 
 ---
 
 ## 7. 项目结构
 
+交付目录与源码目录平级, 顶层只有三样东西:
+
 ```
 D:\1hobby
+├─ dev\        源码仓库(本文件在这里; 含 apps/ packages/ scripts/ tests/ docs/ node_modules/ .local/ release/ .git)
+├─ web\        网页版成品(双击 Start-HarnessHub.vbs, 数据在 web\data)
+├─ desktop\    桌面版成品(双击 HarnessHub.exe, 数据在 desktop\data)
+└─ _autostart_backup\   其他工具的自启备份, 与本项目无关
+```
+
+`dev\` 内部结构:
+
+```
+dev\
 ├─ START_HERE.md / SYSTEM_BLUEPRINT.md     最初的需求与架构文档(权威, 别改)
 ├─ README.md                              安装、启动、功能、验收、限制
 ├─ THIRD-PARTY-NOTICES.md                 第三方许可
@@ -319,7 +331,7 @@ D:\1hobby
 ## 8. 常用命令
 
 ```powershell
-cd D:\1hobby
+cd D:\1hobby\dev
 
 npm install                 # 首次
 npm run build               # 后端 tsc + 前端 vite
@@ -375,7 +387,7 @@ curl http://127.0.0.1:4310/api/runtime      # 看 exitOnUiClose / pageSeen
 
 ## 10. 接手第一小时该做什么
 
-1. `cd D:\1hobby && git log --oneline -5 && git status` —— 记下 HEAD, 看清哪些改动还没提交。
+1. `cd D:\1hobby\dev && git log --oneline -5 && git status` —— 记下 HEAD, 看清哪些改动还没提交。
 2. `npm install && npm run build && npm test` —— 应得 72/72。
 3. `npm start` 打开 http://127.0.0.1:4310 , 用 `Mock A` 建一个小任务走完「规划→批准→执行→交付」, 确认界面与事件流正常(不花额度)。
 4. `node scripts/acceptance-api.mjs`(服务在跑)→ 53/53; 再 `node scripts/acceptance-ui.mjs` → 28/28。

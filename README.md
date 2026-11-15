@@ -7,6 +7,15 @@
 - 只监听 `127.0.0.1`, 不做多用户、不做云端部署。
 - 全部文件(代码、依赖、日志、数据库、工作区、凭据副本)都在本目录内。
 
+## 目录结构
+
+```text
+D:\1hobby
+├─ dev\        源码仓库(本文件所在, 下面所有命令都在这里执行)
+├─ web\        网页版成品(双击 Start-HarnessHub.vbs, 数据在 web\data)
+└─ desktop\    桌面版成品(双击 HarnessHub.exe, 数据在 desktop\data)
+```
+
 ## 快速开始
 
 前置: Node.js >= 24(`node:sqlite` 需要), 本机已登录至少一个 harness。

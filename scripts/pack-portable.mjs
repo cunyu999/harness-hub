@@ -39,9 +39,10 @@ const wantInstaller = args.has('--installer');
 const wantWeb = args.has('--web');
 const signArg = process.argv.slice(2).find((a) => a.startsWith('--sign='));
 const signThumb = signArg ? signArg.slice('--sign='.length).trim() : '';
+// 交付目录与源码目录(dev/)平级: D:\1hobby\web 与 D:\1hobby\desktop。
 const outDir = process.env.HH_PACK_DIR
   ? path.resolve(process.env.HH_PACK_DIR)
-  : path.join(root, wantWeb ? 'web' : 'desktop');
+  : path.resolve(root, '..', wantWeb ? 'web' : 'desktop');
 
 /** 从 electron 的下载缓存里找最新的 win32-x64 包: 离线可用, 不联网。 */
 function findElectronZip() {
