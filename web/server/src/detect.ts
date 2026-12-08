@@ -16,7 +16,7 @@ import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import type { Dirent } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { resolveLauncher, whichSync } from '../../../packages/adapters/src/exec.js';
+import { resolveLauncher, shellCommandLine, whichSync } from '../../../packages/adapters/src/exec.js';
 import type { DetectResultDto } from '../../../packages/contracts/src/api.js';
 import type { AdapterId } from '../../../packages/contracts/src/types.js';
 
@@ -214,17 +214,31 @@ function findCandidates(
 function readVersion(file: string, env: NodeJS.ProcessEnv): string | null {
   try {
     const launcher = resolveLauncher(file);
-    const res = spawnSync(launcher.command, [...launcher.prefix, '--version'], {
-      encoding: 'utf8',
-      timeout: 8_000,
-      windowsHide: true,
-      env: { ...process.env, ...env },
-    });
+    const argLine = [...launcher.prefix, '--version'];
+    const res = launcher.shell
+      ? spawnSync(shellCommandLine([launcher.entry, ...argLine]), {
+          encoding: 'utf8',
+          timeout: 8_000,
+          windowsHide: true,
+          shell: true,
+          env: { ...process.env, ...env },
+        })
+      : spawnSync(launcher.command, argLine, {
+          encoding: 'utf8',
+          timeout: 8_000,
+          windowsHide: true,
+          env: { ...process.env, ...env },
+        });
     const text = `${res.stdout ?? ''}\n${res.stderr ?? ''}`.trim();
     if (!text) return null;
     const first = text.split(/\r?\n/)[0]?.trim() ?? '';
     if (!first) return null;
-    return /(\d+\.\d+\.\d+(?:[-+][\w.\-]+)?)/.exec(first)?.[1] ?? first.slice(0, 60);
+    // 只认版本号本身: 有的 harness 会在 --version 里输出中文/本地路径(甚至是 GBK 字节),
+    // 原样回显给界面就是乱码, 没有版本号时宁可不显示。
+    const semver = /(\d+\.\d+\.\d+(?:[-+][\w.\-]+)?)/.exec(first)?.[1];
+    if (semver) return semver;
+    const printable = first.replace(/[^\x20-\x7e]/g, '').trim();
+    return printable.length > 0 && /\w/.test(printable) ? printable.slice(0, 40) : null;
   } catch {
     return null;
   }

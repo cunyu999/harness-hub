@@ -245,9 +245,12 @@ export class ApiServer {
   private isAllowedOrigin(origin: string): boolean {
     try {
       const u = new URL(origin);
+      // HH_PORT=0(桌面壳/绿色包让系统分配端口)时 cfg.port 不是真实端口, 必须用实际监听端口,
+      // 否则同源的页面请求会被判成跨站而全部 403。
+      const livePort = this.listenAddress()?.port ?? this.cfg.port;
       return (
         (u.hostname === '127.0.0.1' || u.hostname === 'localhost' || u.hostname === '::1') &&
-        Number(u.port || 80) === Number(this.cfg.port)
+        Number(u.port || 80) === Number(livePort)
       );
     } catch {
       return false;

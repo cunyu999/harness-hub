@@ -63,10 +63,10 @@ export class CodexAdapter implements HarnessAdapter {
     return path.join(this.opts.homeRoot, `codex-${profile.id}`);
   }
 
-  private spawnArgs(profile: ExecutionProfile): { command: string; args: string[]; entry: string } {
+  private spawnArgs(profile: ExecutionProfile): { command: string; args: string[]; entry: string; shell?: boolean } {
     // 支持三种来源: 项目内 js 入口 / 本机已安装的 codex(PATH 或 .cmd/.ps1/.exe) / 留空自动探测
     const launcher = resolveLauncher(profile.executableRef, { name: 'codex', path: this.opts.entry, installHint: '@openai/codex' });
-    return { command: launcher.command, args: [...launcher.prefix, 'app-server'], entry: launcher.entry };
+    return { command: launcher.command, args: [...launcher.prefix, 'app-server'], entry: launcher.entry, shell: launcher.shell };
   }
 
   private childEnv(profile: ExecutionProfile, extra: Record<string, string>): Record<string, string> {
@@ -104,8 +104,9 @@ export class CodexAdapter implements HarnessAdapter {
   private async probeRuntime(profile: ExecutionProfile, mode: 'inspect' | 'live'): Promise<ProbeResult> {
     const checkedAt = new Date().toISOString();
     const warnings: string[] = [];
-    const { command, args, entry } = this.spawnArgs(profile);
+    const { command, args, entry, shell } = this.spawnArgs(profile);
     const child = await spawnHarness(command, args, {
+        shell,
       cwd: process.cwd(),
       env: this.childEnv(profile, {}),
     });
@@ -229,7 +230,7 @@ export class CodexAdapter implements HarnessAdapter {
 interface CodexSessionDeps {
   entry: string;
   homeDir: string;
-  spawnArgs: (p: ExecutionProfile) => { command: string; args: string[] };
+  spawnArgs: (p: ExecutionProfile) => { command: string; args: string[]; entry: string; shell?: boolean };
   childEnv: (p: ExecutionProfile, extra: Record<string, string>) => Record<string, string>;
   defaultTimeoutMs: number;
 }
@@ -286,8 +287,9 @@ class CodexSession implements AdapterSession {
   }
 
   static async open(opts: OpenSessionOptions, host: AdapterHost, deps: CodexSessionDeps): Promise<CodexSession> {
-    const { command, args } = deps.spawnArgs(opts.profile);
+    const { command, args, shell } = deps.spawnArgs(opts.profile);
     const child = await spawnHarness(command, args, {
+        shell,
       cwd: opts.cwd,
       env: deps.childEnv(opts.profile, opts.env),
     });

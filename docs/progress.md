@@ -1,3 +1,11 @@
+## 2026-12-09 修 dsh 乱码与探针 403
+
+报表来自桌面版(动态端口 + `D:\DeepSeek Harness\...\dsh.cmd` 带空格路径), 两个独立缺陷:
+
+- **乱码**: 检测提示里的版本号直接把 `dsh --version` 的首行回显; 垫片被错误启动后输出的是 cmd 的 GBK 报错, 解码即成替换字符。`web/server/src/detect.ts` 现在只认 semver, 兜底过滤非可打印字符且限 40 字符。
+- **探针失败**: 同一原因, `spawn` 把带空格路径当参数传给 `cmd /c`。`packages/adapters/src/exec.ts` 的 `.cmd/.bat` 改为 `shell: true` + `shellCommandLine()`, 由 cmd 解析引号; `codex`/`dsh` 的 `spawnArgs`/`spawnSpec` 透传 `shell`。
+- **403 `跨站请求被拒绝`**: 桌面壳用 `HH_PORT=0`, `isAllowedOrigin` 却拿 `cfg.port`(0) 比较; 改为实际监听端口 `listenAddress()?.port`。
+- 新增单测: `.cmd` 垫片解析出 `shell: true`, 带空格路径拼出的命令行整体加引号; 全量 **74/74**。
 ## 2026-11-14 观感打磨: 层次、质感与排版
 
 - 目标: 在不引入新依赖的前提下, 让界面更像「成品」而不是「组件拼装」; 深浅色保持同一套逻辑。

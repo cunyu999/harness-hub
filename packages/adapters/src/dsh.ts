@@ -53,10 +53,10 @@ export class DshAdapter implements HarnessAdapter {
     return path.join(this.opts.homeRoot, `dsh-${profile.id}`);
   }
 
-  private spawnSpec(profile: ExecutionProfile): { command: string; args: string[]; entry: string } {
+  private spawnSpec(profile: ExecutionProfile): { command: string; args: string[]; entry: string; shell?: boolean } {
     // 支持项目内 js 入口 / 本机已安装的 dsh(PATH 或 .cmd/.ps1/.exe) / 留空自动探测
     const launcher = resolveLauncher(profile.executableRef, { name: 'dsh', path: this.opts.entry, installHint: '@deepseek-ai/dsh' });
-    return { command: launcher.command, args: [...launcher.prefix, '--profile', 'acp'], entry: launcher.entry };
+    return { command: launcher.command, args: [...launcher.prefix, '--profile', 'acp'], entry: launcher.entry, shell: launcher.shell };
   }
 
   private childEnv(profile: ExecutionProfile, extra: Record<string, string>): Record<string, string> {
@@ -92,8 +92,9 @@ export class DshAdapter implements HarnessAdapter {
   private async probeRuntime(profile: ExecutionProfile, mode: 'inspect' | 'live'): Promise<ProbeResult> {
     const checkedAt = new Date().toISOString();
     const warnings: string[] = [];
-    const { command, args, entry } = this.spawnSpec(profile);
+    const { command, args, entry, shell } = this.spawnSpec(profile);
     const child = await spawnHarness(command, args, {
+        shell,
       cwd: profile.workspaceRoot ?? process.cwd(),
       env: this.childEnv(profile, {}),
     });
@@ -249,7 +250,7 @@ export class DshAdapter implements HarnessAdapter {
 }
 
 interface DshSessionDeps {
-  spawnSpec: (p: ExecutionProfile) => { command: string; args: string[] };
+  spawnSpec: (p: ExecutionProfile) => { command: string; args: string[]; entry: string; shell?: boolean };
   childEnv: (p: ExecutionProfile, extra: Record<string, string>) => Record<string, string>;
   defaultTimeoutMs: number;
   entry: string;
@@ -308,8 +309,9 @@ class DshSession implements AdapterSession {
   }
 
   static async open(opts: OpenSessionOptions, host: AdapterHost, deps: DshSessionDeps): Promise<DshSession> {
-    const { command, args } = deps.spawnSpec(opts.profile);
+    const { command, args, shell } = deps.spawnSpec(opts.profile);
     const child = await spawnHarness(command, args, {
+        shell,
       cwd: opts.cwd,
       env: deps.childEnv(opts.profile, opts.env),
     });

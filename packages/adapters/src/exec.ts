@@ -20,9 +20,25 @@ export interface Launcher {
   prefix: string[];
   /** 解析出来的入口(用于事件与日志) */
   entry: string;
+  /** 需要经 shell 启动(.cmd/.bat): 路径可能带空格, 交给 cmd 处理引号 */
+  shell?: boolean;
 }
 
 const WINDOWS = process.platform === 'win32';
+
+/**
+ * 把命令与参数拼成一条 cmd 命令行。
+ *
+ * `.cmd`/`.bat` 垫片必须经 shell 启动: 路径里带空格(如 `D:\DeepSeek Harness\...\dsh.cmd`)时,
+ * 直接把路径作为一个参数交给 `cmd /c` 会被空格截断, 报「不是内部或外部命令」。
+ * 这里统一给可疑参数加双引号, 再由 `spawn(..., { shell: true })` 交给 cmd 解析。
+ */
+export function shellCommandLine(parts: string[]): string {
+  return parts
+    .map((part) => (/[\s"&|<>^()%!]/.test(part) ? `"${part.replace(/"/g, '""')}"` : part))
+    .join(' ');
+}
+
 
 /**
  * 结束 harness 进程及其全部后代。
@@ -107,8 +123,9 @@ function fromPath(p: string): Launcher {
     return { kind: 'node', command: process.execPath, prefix: [p], entry: p };
   }
   if (lower.endsWith('.cmd') || lower.endsWith('.bat')) {
-    // 用 cmd.exe 执行垫片, 避免 Node 的 spawn 在 Windows 上直接跑 .cmd 失败
-    return { kind: 'cmd', command: process.env.COMSPEC ?? 'cmd.exe', prefix: ['/d', '/s', '/c', p], entry: p };
+    // .cmd/.bat 必须交给 shell: 路径里带空格(如 D:\DeepSeek Harness\...\dsh.cmd)时,
+    // 直接把路径塞进 cmd /c 的参数会被空格截断, 报「不是内部或外部命令」。
+    return { kind: 'cmd', command: p, prefix: [], entry: p, shell: true };
   }
   if (lower.endsWith('.ps1')) {
     return {
@@ -242,6 +259,8 @@ export interface SpawnHarnessOptions {
   env: Record<string, string>;
   /** 起不来时的重试次数(默认 1 次, 用最小可信环境重试) */
   retries?: number;
+  /** 经 shell 启动(.cmd/.bat), 由 cmd 解析引号 */
+  shell?: boolean;
 }
 
 /** 用最小可信环境重试时保留的变量(其余全部丢弃)。 */
@@ -293,12 +312,20 @@ export function spawnHarness(
       let settled = false;
       let child: ChildProcessWithoutNullStreams;
       try {
-        child = spawn(command, args, {
-          cwd: options.cwd,
-          env,
-          stdio: ['pipe', 'pipe', 'pipe'],
-          windowsHide: true,
-        }) as ChildProcessWithoutNullStreams;
+        child = options.shell
+          ? (spawn(shellCommandLine([command, ...args]), {
+              cwd: options.cwd,
+              env,
+              stdio: ['pipe', 'pipe', 'pipe'],
+              windowsHide: true,
+              shell: true,
+            }) as ChildProcessWithoutNullStreams)
+          : (spawn(command, args, {
+              cwd: options.cwd,
+              env,
+              stdio: ['pipe', 'pipe', 'pipe'],
+              windowsHide: true,
+            }) as ChildProcessWithoutNullStreams);
       } catch (err) {
         rejectPromise(err instanceof Error ? err : new Error(String(err)));
         return;

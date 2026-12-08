@@ -214,6 +214,8 @@ git status --porcelain        # 应为空
 - **在 `D:\1hobby` 里直接运行任何 exe, 拿到的是低完整性令牌**(`whoami /groups` 显示 `Mandatory Label\Low Mandatory Level`, 而正常 pwsh 是 High)。低完整性对 `HKCU\Software` 只读, 于是 NSIS 的 `WriteRegStr` 和 `reg.exe add` 都报 `拒绝访问`。**验证安装器/桌面壳要把 exe 放到 `%TEMP%`、Downloads 这类工作区外的路径再跑**: 同一份 setup 从 `%TEMP%` 跑, 卸载键、`data\tmp`、卸载删除全部正常。别把它误判成产品缺陷。
 - **codex 的 `--version` 也会在 home 下建 `tmp/arg0-*` 目录**: `detect.ts` 探测版本时把 `CODEX_HOME` / `CLAUDE_CONFIG_DIR` / `DSH_HOME` 指到 `<数据目录>/tmp/detect/...`, 否则每点一次「执行配置」都会在 `~/.codex` 里留垃圾。
 - **`scripts/installer.nsi` 的 UTF-8 BOM 会被编辑器去掉**, 然后 makensis 报 `Bad text encoding: ...installer.nsi:1`。`buildInstaller()` 编译前会自动补 BOM, 但别的工具改完该文件后最好顺手确认一下。
+- **`.cmd`/`.bat` 垫片必须经 shell 启动, 不能把路径当 `cmd /c` 的参数**: `D:\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd` 这种带空格的路径会被 cmd 按空格截断, 报 `'D:\DeepSeek' 不是内部或外部命令`(GBK 字节), 表现成"乱码 + 探针连接失败"。`packages/adapters/src/exec.ts` 的 `Launcher` 现在带 `shell?: boolean`, `.cmd/.bat` 返回 `{ command: p, prefix: [], shell: true }`, 由 `shellCommandLine()` 拼成整条命令再 `spawn(..., { shell: true })`; 别再退回 `prefix: ['/d','/s','/c', p]`。
+- **`HH_PORT=0` 时同源判断不能用 `cfg.port`**: 桌面壳让系统分配端口, `cfg.port` 是 0, `http.ts isAllowedOrigin` 会把同源页面判成跨站(`跨站请求被拒绝: http://127.0.0.1:<真实端口>`)。要读实际监听端口 `listenAddress()?.port`。
 - **复制 `~/.dsh/profiles` 会连带 `desktop/node_modules`(540 MB / 29k 文件)**, 而控制面只跑 `dsh --profile acp`。`web/server/src/homes.ts` 的 `SKIP_DIR_NAMES` 现在跳过 `node_modules`; 以后新增 COPY_DIRS 时别把依赖目录算进"凭据/配置"。
 
 ### 6.3 服务生命周期
