@@ -34,6 +34,9 @@ const profileDir = path.join(process.cwd(), '.local', 'tmp', `shots-${process.pi
 
 mkdirSync(outDir, { recursive: true });
 rmSync(profileDir, { recursive: true, force: true });
+// Edge 自己也会往系统 %TEMP% 建 scoped_dir / BITS 目录; 让它只写进项目内。
+const edgeTmp = path.join(process.cwd(), '.local', 'tmp', 'edge-tmp');
+mkdirSync(edgeTmp, { recursive: true });
 
 const child = spawn(
   edge,
@@ -43,13 +46,16 @@ const child = spawn(
     '--hide-scrollbars',
     '--no-first-run',
     '--no-default-browser-check',
+    '--disable-crash-reporter',
+    '--disable-background-networking',
+    '--disable-component-update',
     `--user-data-dir=${profileDir}`,
     `--remote-debugging-port=${debugPort}`,
     `--window-size=${WIDTH},${HEIGHT}`,
     `--force-device-scale-factor=${SCALE}`,
     'about:blank',
   ],
-  { stdio: 'ignore' },
+  { stdio: 'ignore', env: { ...process.env, TEMP: edgeTmp, TMP: edgeTmp } },
 );
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -143,13 +149,13 @@ await send('Emulation.setDeviceMetricsOverride', {
 
 // 1) 首屏(深色) + 2) 首屏(浅色)
 await goto(`${emptyBase}/?theme=dark`);
-await waitFor(`!!document.querySelector('.empty-card')`);
-await sleep(600);
+await waitFor(`!!document.querySelector('.kn')`);
+await sleep(4200);
 await shot('01-first-run-dark.png');
 
 await goto(`${emptyBase}/?theme=light`);
-await waitFor(`!!document.querySelector('.empty-card')`);
-await sleep(600);
+await waitFor(`!!document.querySelector('.kn')`);
+await sleep(4200);
 await shot('02-first-run-light.png');
 
 // 3) 任务视图: 协作图 + 计划

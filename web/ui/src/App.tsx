@@ -3,6 +3,7 @@ import { api, type ProfileDto } from './api';
 import { useTask, useTaskList } from './store';
 import { CollabGraph, type GraphSelection } from './components/CollabGraph';
 import { BrandMark } from './components/BrandMark';
+import { Welcome } from './components/Welcome';
 import { NodeDetail } from './components/NodeDetail';
 import { PlanPanel } from './components/PlanPanel';
 import { ApprovalPanel, ArtifactPanel, EventTimeline, ReviewPanel } from './components/Panels';
@@ -346,6 +347,7 @@ export function App() {
       </aside>
 
       <main className="main">
+        {detail ? (
         <header className="taskbar">
           <div className="taskbar-title">{detail?.task.title ?? '选择或新建一个任务'}</div>
           {detail ? (
@@ -400,32 +402,16 @@ export function App() {
             </>
           ) : null}
         </header>
+        ) : null}
 
-        <div className={`workspace ${detail && selection ? 'with-inspector' : ''}`}>
-          <section className="canvas" data-canvas>
+        <div className={`workspace ${detail && selection ? 'with-inspector' : ''} ${detail ? '' : 'welcome'}`}>
+          <section className={`canvas ${detail ? '' : 'canvas-welcome'}`} data-canvas>
             {detail ? (
               <>
                 <CollabGraph detail={detail} events={state.events} selection={selection} onSelect={pickSelection} />
               </>
             ) : (
-              <div className="empty-stage">
-                <div className="empty-card">
-                  <div className="empty-mark" aria-hidden="true">
-                    <BrandMark size={42} />
-                  </div>
-                  <div className="empty-fore">
-                    <p className="empty-lead">
-                      <span>左下角「新建任务」, 选主控与执行者。</span>
-                      <span>协作图只画真实事件: 会话、工具调用、审批、审核与交付。</span>
-                    </p>
-                    <ul className="empty-hints">
-                      {['计划先过目', '多强模型交叉复核', '产物留在项目内'].map((line) => (
-                        <li key={line}>{line}</li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              </div>
+              <Welcome profiles={profiles} theme={theme} onNewTask={() => setShowNew(true)} onProfiles={() => setShowProfiles(true)} />
             )}
             {state.error && !detail ? <div className="toast">{state.error}</div> : null}
           </section>
@@ -447,7 +433,7 @@ export function App() {
             </aside>
           ) : null}
 
-          {detail && selection ? null : (
+          {detail && !selection ? (
           <aside className="dock">
             <div className="dock-tabs">
               {tabs.map((t) => (
@@ -484,7 +470,7 @@ export function App() {
               )}
             </div>
           </aside>
-          )}
+          ) : null}
         </div>
       </main>
 

@@ -1,3 +1,12 @@
+## 2026-12-26 「发布会」风格首屏 + three.js 可拖动 3D 标志
+
+- 无任务选中时, 主区不再是一个小空态卡片, 而是一整页落地页(`web/ui/src/components/Welcome.tsx` + `Welcome.css`); 工作区自动变为单列、隐藏桌坞和任务条。
+- 首屏: 大标题(渐变字) + 两枚 CTA(新建任务 / 执行配置, hover 扫光与发光) + 三枚 harness 铭牌 + **three.js** 做的 3D「H」雕塑(`HeroScene.tsx`): 圆角金属条 + 细环 + 浮尘, 反光来自自带的 `RoomEnvironment`(不引外部 HDR); **按住拖动旋转**, 松手缓慢自转; 仅当浏览器支持 WebGL 时渲染, 没有 WebGL 自动退回 CSS 光晕; 卸载时会 dispose 全部 geometry / material / renderer。
+- 动效: 滚动进入视口逐段淡入(.kn-reveal, IntersectionObserver, 只触发一次); 数字从 0 滚到目标值(3 / 7 / 74 / 100%); 背景极光缓慢漂移; 卡片 hover 光斑跟随鼠标并上浮; 按钮 hover 发光 + 扫光; 全部在 `prefers-reduced-motion: reduce` 下关闭。指针在 hero 内的位置驱动一层极淡的 radial 光斑(深/浅两套令牌)。
+- 依赖: `three ^0.170.0` 与 `@types/three ^0.170.0` 装进 `dev` 的根 `package.json`; `HeroScene` 用 `React.lazy` 拆成独立 chunk(480.7 KB / gzip 122.1 KB), 首屏其余 JS 仅 358.8 KB, 不选中任务时根本不加载 three。构建时 `TEMP/TMP` 指向项目内 `.local/tmp/esbuild-tmp`, 清掉系统 TEMP 里 esbuild 残留。
+- 截图脚本 `scripts/screenshots.mjs` 等待 `.kn` 并留 4.2 s 给首屏动效; README「界面一览」文案与 5 张截图重新生成。
+- 目录约束: `web/ui/vite.config.ts` 加载时把 `TEMP/TMP` 指向 `.local/tmp/esbuild-tmp`; `scripts/screenshots.mjs` 给 Edge 子进程同样的 env, 并关闭后台联网 / 组件更新 / 崩溃上报, 临时 profile 用完即删。
+- 验证: `npm run typecheck:web`、`build:web` 通过; `npm test` 74/74; 隔离服务上 `acceptance-api` 53/53、`acceptance-ui` 28/28; CDP 检查: WebGL canvas 531x480、滚动后 12/12 `.kn-reveal` 全部 is-in、数字最终为 `3 | 7 | 74 | 100%`; 1440 深/浅、1024 窄屏截图核对。
 ## 2026-12-09 修 dsh 乱码与探针 403
 
 报表来自桌面版(动态端口 + `D:\DeepSeek Harness\...\dsh.cmd` 带空格路径), 两个独立缺陷:
