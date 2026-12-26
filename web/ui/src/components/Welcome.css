@@ -296,26 +296,81 @@
   filter: blur(38px);
 }
 
-.hero-scene {
+.kn-emblem {
   position: absolute;
   inset: 0;
-  cursor: grab;
-  touch-action: pan-y;
-  user-select: none;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
 }
 
-.hero-scene.is-dragging {
-  cursor: grabbing;
+.kn-emblem-mark {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 38px;
+  filter: drop-shadow(0 34px 60px rgba(60, 40, 160, 0.5)) drop-shadow(0 0 46px rgba(139, 123, 255, 0.35));
+  animation: kn-breathe 6.5s ease-in-out infinite alternate;
 }
 
-.hero-scene canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
+:root[data-theme='light'] .kn-emblem-mark {
+  filter: drop-shadow(0 30px 50px rgba(80, 60, 190, 0.35)) drop-shadow(0 0 40px rgba(139, 123, 255, 0.25));
 }
 
-.hero-scene[data-fallback='1'] canvas {
-  display: none;
+.kn-ring {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.kn-ring-1 {
+  width: min(88%, 430px);
+  aspect-ratio: 1;
+  border: 1px solid color-mix(in oklab, var(--accent-2) 34%, transparent);
+  border-top-color: color-mix(in oklab, var(--accent-2) 72%, transparent);
+  border-right-color: color-mix(in oklab, var(--accent-2) 58%, transparent);
+  box-shadow:
+    0 0 36px rgba(139, 123, 255, 0.16),
+    inset 0 0 36px rgba(139, 123, 255, 0.08);
+  transform: rotate(-18deg) scaleY(0.62);
+  animation: kn-orbit 26s linear infinite;
+}
+
+.kn-ring-2 {
+  width: min(70%, 340px);
+  aspect-ratio: 1;
+  border: 1px dashed color-mix(in oklab, var(--accent-2) 40%, transparent);
+  transform: rotate(32deg) scaleY(0.78);
+  animation: kn-orbit-rev 34s linear infinite;
+  opacity: 0.8;
+}
+
+@keyframes kn-breathe {
+  from {
+    transform: translateY(-4px) scale(0.985);
+  }
+  to {
+    transform: translateY(4px) scale(1.015);
+  }
+}
+
+@keyframes kn-orbit {
+  from {
+    transform: rotate(-18deg) scaleY(0.62);
+  }
+  to {
+    transform: rotate(342deg) scaleY(0.62);
+  }
+}
+
+@keyframes kn-orbit-rev {
+  from {
+    transform: rotate(32deg) scaleY(0.78);
+  }
+  to {
+    transform: rotate(-328deg) scaleY(0.78);
+  }
 }
 
 .kn-tag {
@@ -779,7 +834,9 @@
 @media (prefers-reduced-motion: reduce) {
   .kn-rise,
   .kn-aurora i,
-  .kn-tag {
+  .kn-tag,
+  .kn-ring,
+  .kn-emblem-mark {
     animation: none !important;
   }
 

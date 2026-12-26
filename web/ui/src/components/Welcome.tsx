@@ -1,13 +1,10 @@
-import { Suspense, lazy, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { ProfileDto } from '../api';
+import { BrandMark } from './BrandMark';
 import './Welcome.css';
-
-// three.js 单占约 500 KB, 拆成独立 chunk: 正常使用任务台时不加载。
-const HeroScene = lazy(() => import('./HeroScene').then((m) => ({ default: m.HeroScene })));
 
 interface WelcomeProps {
   profiles: ProfileDto[];
-  theme: string;
   onNewTask: () => void;
   onProfiles: () => void;
 }
@@ -112,7 +109,7 @@ function CountUp({ to, suffix }: { to: number; suffix: string }) {
   );
 }
 
-export function Welcome({ profiles, theme, onNewTask, onProfiles }: WelcomeProps) {
+export function Welcome({ profiles, onNewTask, onProfiles }: WelcomeProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [reduced, setReduced] = useState(false);
   const [pointer, setPointer] = useState({ x: 0.72, y: 0.18 });
@@ -206,9 +203,13 @@ export function Welcome({ profiles, theme, onNewTask, onProfiles }: WelcomeProps
 
           <div className="kn-art kn-rise" style={{ ['--i' as string]: 2 }}>
             <div className="kn-art-glow" aria-hidden="true" />
-            <Suspense fallback={<div className="hero-scene" />}>
-              <HeroScene theme={theme} />
-            </Suspense>
+            <div className="kn-emblem" aria-hidden="true">
+              <span className="kn-ring kn-ring-2" />
+              <span className="kn-ring kn-ring-1" />
+              <span className="kn-emblem-mark">
+                <BrandMark size={172} />
+              </span>
+            </div>
             <span className="kn-tag kn-tag-1">
               <i style={{ background: '#8b7bff' }} />
               Codex
@@ -221,7 +222,7 @@ export function Welcome({ profiles, theme, onNewTask, onProfiles }: WelcomeProps
               <i style={{ background: '#4fd1c5' }} />
               DeepSeek Harness
             </span>
-            <span className="kn-art-hint">{reduced ? 'HARNESS HUB' : '按住拖动 · 旋转'}</span>
+            <span className="kn-art-hint">{reduced ? 'HARNESS HUB' : '一份计划 · 多模型协作 · 本地运行'}</span>
           </div>
         </section>
 

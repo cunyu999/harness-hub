@@ -411,7 +411,7 @@ export function App() {
                 <CollabGraph detail={detail} events={state.events} selection={selection} onSelect={pickSelection} />
               </>
             ) : (
-              <Welcome profiles={profiles} theme={theme} onNewTask={() => setShowNew(true)} onProfiles={() => setShowProfiles(true)} />
+              <Welcome profiles={profiles} onNewTask={() => setShowNew(true)} onProfiles={() => setShowProfiles(true)} />
             )}
             {state.error && !detail ? <div className="toast">{state.error}</div> : null}
           </section>

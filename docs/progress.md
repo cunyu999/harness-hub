@@ -1,3 +1,9 @@
+## 2026-12-26 首屏去掉 three.js: 换成纯 CSS 轨道徽标
+
+- 反馈: 3D 可拖动标志「可以不用」。于是删掉 `web/ui/src/components/HeroScene.tsx`, 卸载 `three` / `@types/three`(去掉 8 个包, 不再有独立的 480 KB chunk)。
+- 首屏右侧改为纯 CSS 的 `.kn-emblem`: 172px 的 `BrandMark` 徽标 + 两圈细轨道环, 环用不同角速度反向旋转、徽标轻微呼吸, 后面保留散热光; 三枚 harness 铭牌与说明文字不变。`prefers-reduced-motion` 下全部静止。
+- `Welcome` 不再需要 `theme` prop, `App.tsx` 的调用同步去掉; README 两处「3D 标志」文案与 5 张截图重新生成。
+- 验证: `typecheck:web` / `build:web` 通过(JS 357.73 kB, CSS 74.61 kB, gzip 110.07 / 15.09), `npm test` 74/74, 深浅主题 1440 截图核对。
 ## 2026-12-26 「发布会」风格首屏 + three.js 可拖动 3D 标志
 
 - 无任务选中时, 主区不再是一个小空态卡片, 而是一整页落地页(`web/ui/src/components/Welcome.tsx` + `Welcome.css`); 工作区自动变为单列、隐藏桌坞和任务条。
