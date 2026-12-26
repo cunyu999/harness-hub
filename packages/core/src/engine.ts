@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 任务引擎: 把"模型判断"和"程序状态机"分开。
  * - 模型只负责生成计划、执行工作、审核结论(通过适配器);
  * - 引擎负责阶段转换、计划版本绑定、依赖与并发、重试上限、产物验证、
@@ -60,6 +60,7 @@ import {
 } from './prompts.js';
 import { validatePlan } from './plan.js';
 import {
+  grantUserFullControl,
   isInside,
   newId,
   normalizeRelPath,
@@ -386,6 +387,7 @@ export class Engine implements AdapterHost {
     const fallback = this.workspaceDir(taskId);
     if (!custom) {
       mkdirSync(fallback, { recursive: true });
+      grantUserFullControl(fallback);
       return fallback;
     }
     const abs = path.resolve(custom);
@@ -473,6 +475,7 @@ export class Engine implements AdapterHost {
   private taskSessionEnv(taskId: string, extra: Record<string, string> = {}): Record<string, string> {
     const tmp = this.taskTmpDir(taskId);
     mkdirSync(tmp, { recursive: true });
+    grantUserFullControl(tmp);
     return {
       TEMP: tmp,
       TMP: tmp,
@@ -3240,4 +3243,3 @@ function mediaTypeForPath(rel: string): string {
 void isInside;
 void DEFAULT_LIMITS;
 void statSync;
-

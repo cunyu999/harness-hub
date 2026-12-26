@@ -1,3 +1,10 @@
+## 2026-12-26 DSH 在 workspace-write 下报 Win32 5: 任务目录补「当前用户完全控制」
+
+- 现象: `acceptance-live.mjs`(Claude 主控 + DSH 执行)首次 8/9, 唯一失败是一次 work 尝试 `prompt_failed: session/prompt 返回空结果`。events.jsonl 显示 DSH 的 pwsh 工具连续失败: `sandbox-local: windows-acl workspace grant failed: Win32Error: SetNamedSecurityInfoW failed (Win32 5): grantWrite(...\workspace\worker\deepseek-harness)` 与 `temp grant materialization failed ... grantWrite(...\tmp\dsh-XXXX)`。
+- 根因: 项目目录 `D:\1hobby\dev\.local` 的 ACL 是 owner Administrators、只继承到 Authenticated Users「修改」; 新建的任务目录同样只继承「修改」, **没有显式给当前用户 WRITE_DAC**。DSH 的沙箱用受限令牌调 `SetNamedSecurityInfoW` 给自己授权 → Win32 5。(诊断: `diagnose-windows-sandbox-acl` 判定 PRECONDITION — 无 WRITE_DAC, 拒绝自动修复。)
+- 修复: `packages/core/src/util.ts` 新增 `grantUserFullControl(dir)` —— Windows 下 `icacls <dir> /grant "<USERDOMAIN>\<USERNAME>:(OI)(CI)F" /Q`(尽力而为, 失败不影响任务); `engine.ts` 在 `prepareWorkspace()` 默认分支建好任务工作区、`taskSessionEnv()` 建好任务 tmp 之后调用。之后创建的 worker/planner 目录与 dsh 自己的 temp 子目录都继承这条 ACE。
+- 验证: 新增 `tests/acl.test.ts`; 全新隔离库(4407)重跑 `acceptance-live.mjs`(Claude 主控 + DSH 执行)→ **9/9**, 1.8 分钟, 3 工作项 3/3 接受, failed=0, 3 个产物, `check.txt` 内容一致, 报告已登记, 212,380 tokens / 5 回合。
+
 ## 2026-12-26 首屏去掉 three.js: 换成纯 CSS 轨道徽标
 
 - 反馈: 3D 可拖动标志「可以不用」。于是删掉 `web/ui/src/components/HeroScene.tsx`, 卸载 `three` / `@types/three`(去掉 8 个包, 不再有独立的 480 KB chunk)。

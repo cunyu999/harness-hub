@@ -217,6 +217,7 @@ git status --porcelain        # 应为空
 - **`.cmd`/`.bat` 垫片必须经 shell 启动, 不能把路径当 `cmd /c` 的参数**: `D:\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd` 这种带空格的路径会被 cmd 按空格截断, 报 `'D:\DeepSeek' 不是内部或外部命令`(GBK 字节), 表现成"乱码 + 探针连接失败"。`packages/adapters/src/exec.ts` 的 `Launcher` 现在带 `shell?: boolean`, `.cmd/.bat` 返回 `{ command: p, prefix: [], shell: true }`, 由 `shellCommandLine()` 拼成整条命令再 `spawn(..., { shell: true })`; 别再退回 `prefix: ['/d','/s','/c', p]`。
 - **`HH_PORT=0` 时同源判断不能用 `cfg.port`**: 桌面壳让系统分配端口, `cfg.port` 是 0, `http.ts isAllowedOrigin` 会把同源页面判成跨站(`跨站请求被拒绝: http://127.0.0.1:<真实端口>`)。要读实际监听端口 `listenAddress()?.port`。
 - **复制 `~/.dsh/profiles` 会连带 `desktop/node_modules`(540 MB / 29k 文件)**, 而控制面只跑 `dsh --profile acp`。`web/server/src/homes.ts` 的 `SKIP_DIR_NAMES` 现在跳过 `node_modules`; 以后新增 COPY_DIRS 时别把依赖目录算进"凭据/配置"。
+- **DSH 在 `workspace-write` 下要调 `SetNamedSecurityInfoW` 给工作区/临时目录加沙箱权限, 需要目录给当前用户显式 WRITE_DAC**: 若项目目录被别的沙箱加固过(owner Administrators、只继承到「修改」), 新任务目录会报 `windows-acl workspace grant failed ... Win32 5`。`packages/core/src/util.ts` 的 `grantUserFullControl(dir)` 在 `prepareWorkspace()` / `taskSessionEnv()` 建好目录后补 `(OI)(CI)F` 并让子目录继承; 别删这两个调用。诊断脚本对 `.local` 会判 PRECONDITION 并拒绝自动修复, 不要手动改 `.local` 本身的 ACL。
 
 ### 6.3 服务生命周期
 - 桌面壳里**不要设 `HH_EXIT_WITH_UI=0`**: 它会把 `close-intent` 一起禁掉(`runtime-control.ts:84` 直接返回 disabled), 关窗时后端不退出, 壳只能硬杀。桌面壳保持默认, 由 `win.destroy()` 触发 unload 后的优雅关停。

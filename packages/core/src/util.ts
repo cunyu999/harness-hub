@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import { createReadStream, existsSync, realpathSync, statSync } from 'node:fs';
 import { isAbsolute, normalize, relative, resolve, sep } from 'node:path';
 
@@ -155,4 +156,24 @@ export function unique<T>(arr: T[]): T[] {
 
 export function sleep(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));
+}
+
+/**
+ * Windows: 给当前进程刚建好的目录补一条可继承的「当前用户完全控制」ACE。
+ *
+ * dsh 这类 harness 在 workspace-write 下要用 SetNamedSecurityInfoW 给工作区和临时目录
+ * 加沙箱权限。若目录只继承到「修改」而没有显式给用户 WRITE_DAC, 它会直接失败(Win32 5)。
+ * 用户目录默认带完全控制, 但项目目录被别的沙箱加固过时新目录可能继承不到 —— 所以任务
+ * 目录一建好就主动补上。仅在 Windows 上加, 失败不影响任务(尽力而为)。
+ */
+export function grantUserFullControl(dir: string): void {
+  if (process.platform !== 'win32') return;
+  const user = process.env.USERNAME;
+  if (!user) return;
+  const who = process.env.USERDOMAIN ? `${process.env.USERDOMAIN}\\${user}` : user;
+  try {
+    spawnSync('icacls.exe', [dir, '/grant', `${who}:(OI)(CI)F`, '/Q'], { windowsHide: true, stdio: 'ignore', timeout: 15_000 });
+  } catch {
+    /* 尽力而为: 没有 icacls 或目录已不可写都不应拖垮任务 */
+  }
 }
